@@ -339,6 +339,9 @@ function steps(){
   let cur=-1;
   out.forEach((x,i)=>{x.done=x.type==='fam'?famDone(x.fi):x.type==='quiz'?quizDone(x.set):false;if(cur<0&&!x.done&&x.type!=='lockset')cur=i});
   out.forEach((x,i)=>{x.state=x.type==='lockset'?'locked':x.done?'done':i===cur?'current':'locked'});
+  // homework unlocks its letter families early (homework itself still lives on the Homework tab)
+  const hwF=new Set(ASSIGN.filter(forMe).flatMap(a=>a.fams));
+  out.forEach(x=>{if(x.state==='locked'&&x.type==='fam'&&hwF.has(x.fi))x.state='open'});
   return out;
 }
 const OFF=[0,56,84,56,0,-56,-84,-56];
