@@ -144,13 +144,33 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .seg button.on{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
 @media(max-width:600px){.tbl .hide{display:none}}
 </style>
+<style>
+.pad{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:12px auto;border:2px solid var(--line);border-radius:18px;background:#fff;touch-action:none;overflow:hidden}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.pad .ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:min(200px,52vw);line-height:1;color:#dfe3ec;pointer-events:none}
+.padbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cmp{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;margin:10px 0}
+.cmp figure{margin:0;text-align:center;font-size:13px;color:var(--soft)}
+.cmp img,.cmp .ans{width:130px;height:130px;border:2px solid var(--line);border-radius:14px;background:#fff;display:grid;place-items:center}
+.cmp .ans{font-size:96px;color:#111827}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.witem{border:2px solid var(--line);border-radius:14px;padding:8px;display:grid;gap:6px;text-align:center}
+.witem img{width:100%;aspect-ratio:1;background:#fff;border-radius:10px;border:1px solid var(--line)}
+.witem .tgt{font-size:15px}
+.witem .tgt b{font-size:28px}
+.mark{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mark button{border:2px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
+.mark button.ok.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.mark button.no.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+</style>
 <div class="toast" id="toast"></div>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- Firebase (this config is public by design; the security rules protect the data) ---------- */
 const fb = initializeApp({
@@ -202,14 +222,14 @@ const busy=(m='Loading…')=>{app.className='single';app.innerHTML=`<p class="mu
 const saveMe=async()=>{try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}};
 const authMsg=e=>({'auth/email-already-in-use':'That nickname is taken','auth/invalid-credential':'Nickname or PIN doesn\'t match','auth/wrong-password':'Nickname or PIN doesn\'t match','auth/user-not-found':'Nickname or PIN doesn\'t match','auth/weak-password':'PIN must be 6 numbers','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection'})[e.code]||'Something went wrong. Try again.';
 
-const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
+const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',write:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
 function setNav(items,on){
   side.hidden=false;
   navs.innerHTML=items.map(([k,t])=>`<button class="nav ${k===on?'on':''}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${t}</button>`).join('');
   navs.querySelectorAll('.nav').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
 }
 const studentNav=on=>setNav([['learn','Learn'],['review','Review'],['hw','Homework'],['me','Profile']],on);
-const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['out','Sign out']],on);
+const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['write','Writing'],['out','Sign out']],on);
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
 /* ---------- Welcome / sign up / sign in ---------- */
@@ -336,9 +356,9 @@ function family(fi){
   app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button>
     <h1 style="margin-top:16px"><span class="ti">${fg(fi)}</span> family</h1><p class="muted">7 forms, one for each vowel sound. Tap a letter to hear it.</p>
     <div class="chart">${CARDS.filter(c=>c.fam===fi).map(c=>`<button class="cell" data-id="${c.id}"><span class="g ti">${c.g}</span><span class="r">${esc(label(c))}</span></button>`).join('')}</div>
-    <button class="cta" id="go">Practice this family</button></section>${rail()}`;
+    <div class="two"><button class="cta" id="go">Practice reading</button><button class="cta alt" id="wr">Practice writing</button></div></section>${rail()}`;
   app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{app.querySelectorAll('.cell.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');say('Sound coming soon: Esey is recording it')});
-  $('bk').onclick=learn;$('go').onclick=()=>quiz({fi,mode:'fam'});bindRail();window.scrollTo(0,0);
+  $('bk').onclick=learn;$('go').onclick=()=>quiz({fi,mode:'fam'});$('wr').onclick=()=>writing({mode:'self',cards:CARDS.filter(c=>c.fam===fi),back:()=>family(fi)});bindRail();window.scrollTo(0,0);
 }
 function guide(n){
   app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button><h1 style="margin-top:16px">Set ${n} guide</h1>
@@ -350,10 +370,13 @@ function guide(n){
 async function homework(){
   studentNav('hw');busy();await loadAssign();app.className='';
   const mine=ASSIGN.filter(forMe);
+  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',UID)))).docs.map(d=>d.data())}catch(e){}
+  const wnote=a=>{const x=subs.filter(y=>y.hwId===a.id).sort((p,q)=>(q.made||0)-(p.made||0))[0];if(!x)return '';
+    return x.grades?`<p style="margin:0 0 8px"><span class="pill ok">Writing graded: ${x.grades.filter(Boolean).length} / ${x.grades.length}</span>${x.note?` <span class="muted">Esey: "${esc(x.note)}"</span>`:''}</p>`:'<p style="margin:0 0 8px"><span class="pill">Writing sent · waiting for Esey</span></p>'};
   app.innerHTML=`<section><h1>Homework</h1><p class="muted">Assigned by Esey. Finish it before class.</p>
     ${mine.length?mine.slice().reverse().map(a=>{const d=(ME.done||{})[a.id];const late=!d&&a.due<today();
       return `<div class="box" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(a.title)}</b>${d?`<span class="pill ok">Done · ${d.score}%</span>`:late?'<span class="pill late">Late</span>':`<span class="pill">Due ${nice(a.due)}</span>`}</div>
-      <p class="ti" style="font-size:24px;margin:6px 0 12px">${a.fams.map(fg).join(' ')}</p>${d?'':`<button class="cta" data-hw="${esc(a.id)}">Start</button>`}</div>`}).join(''):'<p class="muted">No homework right now.</p>'}</section>${rail()}`;
+      <p class="ti" style="font-size:24px;margin:6px 0 12px">${a.fams.map(fg).join(' ')}</p>${a.write?'<p class="muted" style="margin:0 0 8px;font-size:14px">Includes writing practice</p>':''}${wnote(a)}${d?'':`<button class="cta" data-hw="${esc(a.id)}">Start</button>`}</div>`}).join(''):'<p class="muted">No homework right now.</p>'}</section>${rail()}`;
   bindRail();
 }
 function doHw(id){const a=ASSIGN.find(x=>x.id===id);if(a)quiz({mode:'hw',hw:a})}
@@ -411,10 +434,19 @@ function quiz(o){
     });
   };
   const done=async()=>{
+    if(o.mode==='hw'&&o.hw.write&&!o.wrote){
+      const n=o.hw.writeN||6;
+      return writing({mode:'hw',hw:o.hw,cards:shuffle(CARDS.filter(c=>o.hw.fams.includes(c.fam))).slice(0,n),onDone:async items=>{
+        busy('Sending your writing to Esey…');
+        try{await addDoc(collection(db,'submissions'),{uid:UID,nick:ME.nick,av:ME.av,hwId:o.hw.id,hwTitle:o.hw.title,items,made:Date.now(),grades:null,note:''})}
+        catch(e){say('Could not send your writing. Check your connection and try again.');return learn()}
+        o.wrote=true;done();
+      }});
+    }
     const pct=Math.round(100*right/qs.length),before=level(s.xp);
     s.xp=(s.xp||0)+gained;
     if(o.mode==='set'){s.quiz=s.quiz||{};s.quiz[o.set]=Math.max(s.quiz[o.set]||0,pct)}
-    if(o.mode==='hw'){s.done=s.done||{};s.done[o.hw.id]={score:pct,on:today()}}
+    if(o.mode==='hw'){s.done=s.done||{};s.done[o.hw.id]={score:pct,on:today(),wrote:!!o.wrote}}
     busy('Saving…');await saveMe();const up=level(s.xp)>before;
     app.innerHTML=`<section><div class="box q">${buddy(s.av,80)}<div class="prompt" style="margin-top:10px">${o.mode==='hw'?'Homework turned in':'Lesson complete'}</div><div class="sound">${right} / ${qs.length}</div>
       <p style="font-weight:700;color:var(--gold);margin:4px 0">+${gained} XP${up?` · Level up! You're level ${level(s.xp)}`:''}</p>
@@ -459,9 +491,12 @@ async function assign(){
     <label>Letter families</label><div class="checks">${FAM.map((f,i)=>`<label><input type="checkbox" value="${i}"><span class="ti">${fg(i)}</span></label>`).join('')}</div>
     <label>Send to</label><div class="seg" id="who"><button type="button" class="on" data-w="all">Whole class</button><button type="button" data-w="pick">Pick students</button></div>
     <div id="pickS" hidden><p class="muted" style="margin:0 0 8px;font-size:14px">Great for catching up students who joined late.</p>${STUDS.map(s=>`<label style="display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0"><input type="checkbox" class="stu" value="${esc(s.uid)}" style="width:20px;height:20px;min-height:0">${buddy(s.av,30)}${esc(s.nick)}</label>`).join('')||'<p class="muted">No students have joined yet.</p>'}</div>
+    <label style="display:flex;align-items:center;gap:10px;font-weight:600"><input type="checkbox" id="wrt" checked style="width:22px;height:22px;min-height:0">Include writing practice</label>
+    <div id="wrtN"><label for="wn">How many letters to write</label><select id="wn"><option>4</option><option selected>6</option><option>8</option></select></div>
     <label for="d">Due date</label><input id="d" type="date" value="${iso(dnum(2))}" required>
     <button class="cta" style="margin-top:18px" id="send">Send</button></form>
-    <h3 style="margin-top:28px">Sent so far</h3>${ASSIGN.slice().reverse().map(a=>`<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(a.title)}</b><div class="ti" style="font-size:20px">${a.fams.map(fg).join(' ')}</div><div class="muted" style="font-size:13px">${a.to?'To: '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):'Whole class'} · due ${nice(a.due)}</div></div><button class="cta alt sm" data-del="${esc(a.id)}" aria-label="Delete ${esc(a.title)}">Delete</button></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</section>`;
+    <h3 style="margin-top:28px">Sent so far</h3>${ASSIGN.slice().reverse().map(a=>`<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(a.title)}</b><div class="ti" style="font-size:20px">${a.fams.map(fg).join(' ')}</div><div class="muted" style="font-size:13px">${a.to?'To: '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):'Whole class'}${a.write?' · with writing':''} · due ${nice(a.due)}</div></div><button class="cta alt sm" data-del="${esc(a.id)}" aria-label="Delete ${esc(a.title)}">Delete</button></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</section>`;
+  $('wrt').onchange=()=>{$('wrtN').hidden=!$('wrt').checked};
   let who='all';
   app.querySelectorAll('#who button').forEach(b=>b.onclick=()=>{who=b.dataset.w;app.querySelectorAll('#who button').forEach(x=>x.classList.toggle('on',x===b));$('pickS').hidden=who!=='pick'});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
@@ -472,11 +507,92 @@ async function assign(){
     const to=who==='pick'?[...app.querySelectorAll('.stu:checked')].map(x=>x.value):null;
     if(to&&!to.length)return say('Pick at least one student');
     $('send').disabled=true;
-    try{await addDoc(collection(db,'assignments'),{title:$('t').value.trim()||'Homework',fams,to,due:fromIso($('d').value),made:Date.now()});say('Sent');klass()}
+    try{await addDoc(collection(db,'assignments'),{title:$('t').value.trim()||'Homework',fams,to,write:$('wrt').checked,writeN:+$('wn').value,due:fromIso($('d').value),made:Date.now()});say('Sent');klass()}
     catch(err){$('send').disabled=false;say('Could not send. Check the security rules.')}};
 }
 
-const ROUTES={learn,review:()=>quiz({mode:'review'}),hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
+/* ---------- Writing practice ---------- */
+function makePad(box){
+  const c=document.createElement('canvas');c.width=280;c.height=280;box.appendChild(c);
+  const x=c.getContext('2d');let drawing=false,drawn=false,last=null;
+  const clear=()=>{x.fillStyle='#ffffff';x.fillRect(0,0,280,280);drawn=false};clear();
+  x.lineWidth=11;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111827';
+  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*280/r.width,(e.clientY-r.top)*280/r.height]};
+  c.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(last[0],last[1],5.5,0,7);x.fillStyle='#111827';x.fill();drawn=true});
+  c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke();last=p;drawn=true});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>c.addEventListener(t,()=>{drawing=false}));
+  return{clear,empty:()=>!drawn,data:()=>c.toDataURL('image/png')};
+}
+function writing(o){
+  if(o.mode==='self')studentNav('learn');
+  app.className='single';
+  const cards=o.cards;let i=0;const items=[];let gotIt=0;
+  const step=()=>{
+    if(i>=cards.length)return finish();
+    const c=cards[i];let hint=false;
+    app.innerHTML=`<section>${o.mode==='hw'?`<p class="pill" style="margin:0 0 10px">Homework · ${esc(o.hw.title)} · writing</p>`:''}<div class="bar"><i style="width:${100*i/cards.length}%"></i></div>
+      <div class="box q"><div class="prompt">Write the letter that makes this sound</div><div class="sound">${esc(label(c))}</div>
+      <div class="pad" id="pad"><div class="ghost ti" id="ghost" hidden>${c.g}</div></div>
+      <div class="padbar"><button class="cta alt sm" id="clr">Clear</button><button class="cta alt sm" id="hint">${o.mode==='hw'?'Show hint':'Trace it'}</button><button class="cta sm" id="chk">Check</button></div>
+      ${o.mode==='hw'?'<p class="muted" style="font-size:13px;margin:10px 0 0">Esey will see if you used the hint.</p>':''}</div></section>`;
+    const p=makePad($('pad'));
+    $('clr').onclick=()=>p.clear();
+    $('hint').onclick=()=>{hint=!hint;$('ghost').hidden=!hint;$('hint').textContent=hint?'Hide hint':(o.mode==='hw'?'Show hint':'Trace it');if(hint)o.usedHint=true};
+    $('chk').onclick=()=>{
+      if(p.empty())return say('Draw the letter first');
+      const img=p.data();
+      app.innerHTML=`<section><div class="bar"><i style="width:${100*(i+1)/cards.length}%"></i></div>
+        <div class="box q"><div class="prompt">How did you do?</div>
+        <div class="cmp"><figure><img src="${img}" alt="Your writing"><figcaption>Yours</figcaption></figure><figure><div class="ans ti">${c.g}</div><figcaption>Correct: ${esc(label(c))}</figcaption></figure></div>
+        <div class="two"><button class="cta alt" id="no">Not quite</button><button class="cta" id="ok">Got it</button></div></div></section>`;
+      const mark=ok=>{
+        if(ok)gotIt++;
+        items.push({id:c.id,g:c.g,r:label(c),img,self:ok,hint});
+        ME.cards=ME.cards||{};const q=ME.cards[c.id]||{box:0};q.box=ok?Math.min(q.box+1,5):1;q.due=dnum(GAP[q.box]);ME.cards[c.id]=q;
+        i++;step();
+      };
+      $('ok').onclick=()=>mark(true);$('no').onclick=()=>mark(false);
+    };
+    window.scrollTo(0,0);
+  };
+  const finish=async()=>{
+    if(o.mode==='hw')return o.onDone(items);
+    ME.xp=(ME.xp||0)+gotIt*5;busy('Saving…');await saveMe();
+    app.innerHTML=`<section><div class="box q">${buddy(ME.av,80)}<div class="prompt" style="margin-top:10px">Writing practice done</div><div class="sound">${gotIt} / ${cards.length}</div><p style="font-weight:700;color:var(--gold);margin:4px 0">+${gotIt*5} XP</p><p class="muted">Letters you marked "Not quite" come back in your reviews.</p></div>
+      <div class="two"><button class="cta alt" id="again">Write again</button><button class="cta" id="bk">Back</button></div></section>`;
+    $('again').onclick=()=>writing(o);$('bk').onclick=o.back||learn;
+  };
+  step();
+}
+
+/* ---------- Teacher: grade writing ---------- */
+async function writingTeacher(showAll=false){
+  teacherNav('write');busy();app.style.maxWidth='980px';
+  let subs=[];
+  try{subs=(await getDocs(collection(db,'submissions'))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.made||0)-(a.made||0))}
+  catch(e){app.innerHTML='<p class="muted">Couldn\'t load writing. Make sure the latest security rules are published.</p>';return}
+  app.className='single';
+  const list=showAll?subs:subs.filter(x=>!x.grades);
+  app.innerHTML=`<section><h1>Writing</h1><p class="muted">Homework drawings from your students. Mark each letter, add a note, and save.</p>
+    <div class="seg"><button class="${showAll?'':'on'}" id="tg">To grade (${subs.filter(x=>!x.grades).length})</button><button class="${showAll?'on':''}" id="al">All (${subs.length})</button></div>
+    ${list.map(x=>`<div class="box" style="margin-bottom:16px" data-sub="${esc(x.id)}">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="me" style="gap:10px">${buddy(x.av,40)}<span><b>${esc(x.nick)}</b><br><span class="muted" style="font-size:14px">${esc(x.hwTitle)} · ${new Date(x.made).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></span></span>
+      ${x.grades?`<span class="pill ok">Graded ${x.grades.filter(Boolean).length} / ${x.grades.length}</span>`:'<span class="pill">Not graded</span>'}</div>
+      <div class="wgrid">${(x.items||[]).map((it,k)=>{const g=x.grades?x.grades[k]:it.self;return `<div class="witem"><img src="${esc(it.img)}" alt="Writing for ${esc(it.r)}"><div class="tgt">Should be <b class="ti">${esc(it.g)}</b> (${esc(it.r)})</div>
+        <div>${it.self?'<span class="pill ok">Student: got it</span>':'<span class="pill late">Student: not quite</span>'}${it.hint?' <span class="pill">Used hint</span>':''}</div>
+        <div class="mark"><button class="no ${g===false?'on':''}" data-k="${k}" data-v="0" aria-label="Mark wrong">✗</button><button class="ok ${g===true?'on':''}" data-k="${k}" data-v="1" aria-label="Mark right">✓</button></div></div>`}).join('')}</div>
+      <label>Note for ${esc(x.nick)}</label><input class="note" maxlength="200" value="${esc(x.note||'')}" placeholder="e.g. Nice! Watch the foot on ሊ.">
+      <button class="cta sm save" style="margin-top:10px">Save grade</button></div>`).join('')||`<p class="muted">${showAll?'No writing yet.':'Nothing to grade right now.'}</p>`}
+    </section>`;
+  $('tg').onclick=()=>writingTeacher(false);$('al').onclick=()=>writingTeacher(true);
+  app.querySelectorAll('[data-sub]').forEach(card=>{
+    const x=subs.find(y=>y.id===card.dataset.sub);const g=(x.items||[]).map((it,k)=>x.grades?x.grades[k]:it.self);
+    card.querySelectorAll('.mark button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;g[k]=b.dataset.v==='1';card.querySelectorAll(`.mark button[data-k="${k}"]`).forEach(z=>z.classList.toggle('on',z===b))});
+    card.querySelector('.save').onclick=async()=>{try{await updateDoc(doc(db,'submissions',x.id),{grades:g,note:card.querySelector('.note').value.trim(),gradedAt:Date.now()});say('Grade saved');writingTeacher(showAll)}catch(e){say('Could not save the grade')}};
+  });
+}
+
+const ROUTES={learn,review:()=>quiz({mode:'review'}),hw:homework,me:profile,class:klass,assign,write:()=>writingTeacher(false),out:()=>signOut(auth)};
 
 /* ---------- Start ---------- */
 busy();
