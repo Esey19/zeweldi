@@ -176,6 +176,7 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin-top:10px;align-items:center}
 .legend .fc{width:22px;height:22px;font-size:12px}
 .nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle}
+.chere{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);font-weight:700;font-size:12px}
 .mark{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mark button{border:2px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
 .mark button.ok.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -364,6 +365,7 @@ function bindRail(){app.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>d
 function learn(){
   studentNav('learn');app.className='';app.style.maxWidth='';
   const st_=steps();let html='',k=0;
+  const lastClass=ASSIGN.filter(a=>!a.to).slice(-1)[0];const classF=new Set(lastClass?lastClass.fams:[]);
   SETS.forEach(s=>{
     if(s.n>1)html+=`<div class="divider">Set ${s.n}</div>`;
     if(!s.locked)html+=`<div class="banner"><div><small>SET ${s.n} · ${esc(s.note).toUpperCase()}</small><h2 class="ti">${FAM.map((f,i)=>i).filter(i=>FAM[i].set===s.n).map(fg).join(' ')}</h2></div><button class="guideBtn" data-guide="${s.n}">Guide</button></div>`;
@@ -374,11 +376,11 @@ function learn(){
       const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
       const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
       const lab=x.type==='fam'?`${famName(x.fi)} family`:`Set ${x.set} quiz`;
-      html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}</span></div>`;
+      html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}${x.type==='fam'&&classF.has(x.fi)?' <span class="chere">Class is here</span>':''}</span></div>`;
     });
     html+='</div>';
   });
-  app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson.</p></section>${rail()}`;
+  app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson. "Class is here" shows what everyone is working on right now.</p></section>${rail()}`;
   app.querySelectorAll('.disc[data-t]:not([disabled])').forEach(b=>b.onclick=()=>b.dataset.t==='fam'?family(+b.dataset.fi):quiz({set:+b.dataset.set,mode:'set'}));
   app.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>guide(+b.dataset.guide));
   bindRail();
