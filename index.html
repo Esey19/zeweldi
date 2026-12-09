@@ -358,10 +358,10 @@ function rail(){
       <div class="meter"><i style="width:${into}%;background:var(--gold)"></i></div><p class="muted" style="margin:4px 0 0;font-size:13px">${into} / 100 XP to level ${lv+1}</p>
       <div class="stats" style="margin-top:12px"><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${xp}</b><span>total XP</span></div><div><b>${learnedCount(s)}</b><span>letters learned</span></div></div></div>
     <div class="box"><h3>Daily goal</h3><p class="muted" style="margin:0;font-size:14px">Answer ${goal} questions today</p><div class="meter"><i style="width:${Math.min(100,100*doneToday/goal)}%"></i></div><p style="margin:6px 0 0;font-size:14px;font-weight:600">${Math.min(doneToday,goal)} / ${goal}</p></div>
-    <div class="box"><h3>Review due</h3><p class="muted" style="margin:0 0 12px;font-size:14px">${d?d+' letters are ready for a quick check.':'Nothing due right now.'}</p><button class="cta alt" data-rev>Start review</button></div>
+    <div class="box"><h3>Review due</h3><p class="muted" style="margin:0 0 12px;font-size:14px">${d?d+(d===1?' letter is':' letters are')+' ready for a quick check.':'Nothing due right now.'}</p><button class="cta alt" data-rev>Start review</button></div>
   </aside>`;
 }
-function bindRail(){app.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>doHw(b.dataset.hw));app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>quiz({mode:'review'}))}
+function bindRail(){app.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>doHw(b.dataset.hw));app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>ROUTES.review())}
 function learn(){
   studentNav('learn');app.className='';app.style.maxWidth='';
   const st_=steps();let html='',k=0;
@@ -652,7 +652,21 @@ function gradeBox(el,subs,showAll){
 
 $('home').onclick=()=>{if(!UID)return welcome();if(UID===TEACHER_UID)return klass();learn()};
 document.addEventListener('click',e=>{const b=e.target.closest('#thmW');if(!b)return;const t=nextTheme();b.innerHTML=tSvg(t)+TNAME[t]});
-const ROUTES={learn,review:()=>quiz({mode:'review'}),hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
+/* Esey's writing grades feed the student's review: ✗ letters come back today, ✓ letters wait longer */
+async function applyGrades(){
+  if(!ME||UID===TEACHER_UID)return;
+  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',UID)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return}
+  ME.applied=ME.applied||[];let changed=false;
+  subs.filter(x=>x.grades&&!ME.applied.includes(x.id)).forEach(x=>{
+    (x.items||[]).forEach((it,k)=>{const ok=x.grades[k];if(ok==null)return;
+      ME.cards=ME.cards||{};const q=ME.cards[it.id]||{box:0};
+      if(ok){q.box=Math.min(q.box+1,5);q.due=dnum(GAP[q.box])}else{q.box=1;q.due=today()}
+      ME.cards[it.id]=q;});
+    ME.applied.push(x.id);changed=true;
+  });
+  if(changed)await saveMe();
+}
+const ROUTES={learn,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
 
 /* ---------- Start ---------- */
 busy();
@@ -664,7 +678,7 @@ onAuthStateChanged(auth,async u=>{
   busy();
   try{
     if(!ME){const snap=await getDoc(doc(db,'users',u.uid));if(!snap.exists()){await signOut(auth);return say('Account not finished. Try signing up again.')}ME=snap.data()}
-    await loadAssign();learn();
+    await Promise.all([loadAssign(),applyGrades()]);learn();
   }catch(e){say('Could not load your account. Check your connection.');welcome()}
 });
 </script>
