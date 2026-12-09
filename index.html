@@ -548,7 +548,7 @@ async function klass(){
   try{subs=(await getDocs(collection(db,'submissions'))).docs.map(d=>({id:d.id,...d.data()})).sort((p,q)=>(q.made||0)-(p.made||0))}catch(e){}
   const pend=u=>subs.filter(x=>x.uid===u&&!x.grades).length;
   const pctOf=(s,fi)=>{const cs=CARDS.filter(c=>c.fam===fi);return cs.reduce((a,c)=>a+Math.min(((s.cards||{})[c.id]||{box:0}).box,3),0)/(cs.length*3)};
-  const covered=[...new Set(ASSIGN.flatMap(x=>x.fams))].sort((p,q)=>p-q);
+  const covered=[...new Set(ASSIGN.filter(x=>!x.to).flatMap(x=>x.fams))].sort((p,q)=>p-q);
   const famState=(s,fi)=>{const mine=ASSIGN.filter(x=>(!x.to||x.to.includes(s.uid))&&x.fams.includes(fi));
     if(pctOf(s,fi)>=.67)return 'ok';if(mine.some(x=>(s.done||{})[x.id]))return 'dn';if(mine.length)return 'as';return ''};
   const behind=s=>covered.filter(fi=>!['ok','dn'].includes(famState(s,fi)));
@@ -566,7 +566,7 @@ async function klass(){
     ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td>${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No students yet. Share the class code and the link.</td></tr>'}
     </tbody></table></div>
     <div class="legend"><span><span class="fc ti ok" style="display:inline-grid">ሀ</span> learned</span><span><span class="fc ti dn" style="display:inline-grid">ሀ</span> homework done</span><span><span class="fc ti as" style="display:inline-grid">ሀ</span> assigned, not done</span><span><span class="fc ti" style="display:inline-grid">ሀ</span> not assigned yet</span></div>
-    <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Catch up" opens the Assign page with that student and the families they're missing already picked.</p><div id="wgr"></div></section>`;
+    <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Catch up" shows up when a student is missing families you gave the whole class. It opens the Assign page with that student and the families they're missing already picked.</p><div id="wgr"></div></section>`;
   gradeBox($('wgr'),subs,false);
   app.querySelectorAll('[data-catch]').forEach(b=>b.onclick=()=>{const s=STUDS.find(x=>x.uid===b.dataset.catch);assign({fams:behind(s),to:[s.uid],title:'Catch up: '+s.nick})});
   $('cf').onsubmit=async e=>{e.preventDefault();const v=$('cc').value.trim().toUpperCase();if(!/^[A-Z0-9]{3,12}$/.test(v))return say('Use 3–12 letters or numbers');
