@@ -482,14 +482,19 @@ function quiz(o){
     app.innerHTML=`<section>${tag}<div class="bar"><i style="width:${100*i/qs.length}%"></i></div>
       <div class="box q wq"><div class="prompt">Write the letter that makes this sound</div><div class="sound">${L(c)}</div>
       <div class="pad" id="pad"><div class="ghost ti" id="ghost" hidden>${c.g}</div></div>
-      <div class="padbar"><button class="cta alt sm" id="clr">Clear</button>${test?'':'<button class="cta alt sm" id="hint">Trace it</button>'}<button class="cta sm" id="chk">Check</button></div>
-      ${test?'<p class="muted" style="font-size:13px;margin:10px 0 0">Esey will look at your writing and grade it.</p>':''}</div></section>`;
+      <div class="padbar"><button class="cta alt sm" id="clr">Clear</button>${test?'':'<button class="cta alt sm" id="hint">Trace it</button>'}<button class="cta sm" id="chk">${test?'Send':'Check'}</button></div>
+      ${test?'<p class="muted" style="font-size:13px;margin:10px 0 0">No peeking: Esey checks your writing and you\'ll see how you did after he grades it.</p>':''}</div></section>`;
     const p=makePad($('pad'));
     $('clr').onclick=()=>p.clear();
     if(!test)$('hint').onclick=()=>{hint=!hint;$('ghost').hidden=!hint;$('hint').textContent=hint?'Hide tracing':'Trace it'};
     $('chk').onclick=()=>{
       if(p.empty())return say('Draw the letter first');
       const img=p.data();
+      if(test){
+        if(s.todayDate!==today()){s.todayDate=today();s.todayCount=0}s.todayCount++;
+        if(s.last!==today()){s.streak=s.last===dnum(-1)?(s.streak||0)+1:1;s.last=today()}
+        wItems.push({id:c.id,g:c.g,r:label(c),img,self:null,hint:false});say('Sent to Esey');return next();
+      }
       app.innerHTML=`<section>${tag}<div class="bar"><i style="width:${100*(i+1)/qs.length}%"></i></div>
         <div class="box q"><div class="prompt">Compare. How did you do?</div>
         <div class="cmp"><figure><img src="${img}" alt="Your writing"><figcaption>Yours</figcaption></figure><figure><div class="ans ti">${c.g}</div><figcaption>Correct: ${esc(Lt(c))}</figcaption></figure></div>
@@ -526,12 +531,13 @@ function quiz(o){
       try{await addDoc(collection(db,'submissions'),{uid:UID,nick:ME.nick,av:ME.av,kind:o.mode,hwId:o.mode==='hw'?o.hw.id:null,hwTitle:title,items:wItems,made:Date.now(),grades:null,note:''});sent=true}
       catch(e){say('Could not send your writing. Check your connection.')}
     }
-    const pct=Math.round(100*right/qs.length),before=level(s.xp);
+    const asked=test?qs.length-wItems.length:qs.length;
+    const pct=asked?Math.round(100*right/asked):100,before=level(s.xp);
     s.xp=(s.xp||0)+gained;
     if(o.mode==='set'){s.quiz=s.quiz||{};s.quiz[o.set]=Math.max(s.quiz[o.set]||0,pct)}
     if(o.mode==='hw'){s.done=s.done||{};s.done[o.hw.id]={score:pct,on:today(),wrote:sent}}
     busy('Saving…');await saveMe();const up=level(s.xp)>before;
-    app.innerHTML=`<section><div class="box q">${buddy(s.av,80)}<div class="prompt" style="margin-top:10px">${o.mode==='hw'?'Homework turned in':o.mode==='set'?'Quiz done':'Lesson complete'}</div><div class="sound">${right} / ${qs.length}</div>
+    app.innerHTML=`<section><div class="box q">${buddy(s.av,80)}<div class="prompt" style="margin-top:10px">${o.mode==='hw'?'Homework turned in':o.mode==='set'?'Quiz done':'Lesson complete'}</div><div class="sound">${right} / ${asked}</div>${test&&wItems.length?`<p class="muted" style="margin:0">+ ${wItems.length} writing answer${wItems.length>1?'s':''} sent to Esey</p>`:''}
       <p style="font-weight:700;color:var(--gold);margin:4px 0">+${gained} XP${up?` · Level up! You're level ${level(s.xp)}`:''}</p>
       <p class="muted">${sent?'Your writing went to Esey. You\'ll see his grade on your Profile'+(o.mode==='hw'?' and Homework page':'')+'. ':''}${o.mode==='set'&&pct<80?'Score 80% or more to finish this set. Missed letters come back tomorrow.':'Missed letters come back tomorrow, and older ones keep showing up so you don\'t forget them.'}</p></div>
       ${missed.length?`<h3>Review these</h3><div class="miss">${missed.map(m=>`<span class="ti">${m.g}</span>`).join('')}</div>`:''}
@@ -630,16 +636,16 @@ function gradeBox(el,subs,showAll){
     ${list.map(x=>`<div class="box" style="margin-bottom:16px" data-sub="${esc(x.id)}">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="me" style="gap:10px">${buddy(x.av,40)}<span><b>${esc(x.nick)}</b><br><span class="muted" style="font-size:14px">${esc(x.hwTitle||'Quiz')} · ${new Date(x.made).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></span></span>
       ${x.grades?`<span class="pill ok">Graded ${x.grades.filter(Boolean).length} / ${x.grades.length}</span>`:'<span class="pill">Not graded</span>'}</div>
-      <div class="wgrid">${(x.items||[]).map((it,k)=>{const g=x.grades?x.grades[k]:it.self;return `<div class="witem"><img src="${esc(it.img)}" alt="Writing for ${esc(it.r)}"><div class="tgt">Should be <b class="ti">${esc(it.g)}</b> (${esc(it.r)})</div>
-        <div>${it.self?'<span class="pill ok">Student: got it</span>':'<span class="pill late">Student: not quite</span>'}${it.hint?' <span class="pill">Used hint</span>':''}</div>
+      <div class="wgrid">${(x.items||[]).map((it,k)=>{const g=x.grades?x.grades[k]:(it.self??null);return `<div class="witem"><img src="${esc(it.img)}" alt="Writing for ${esc(it.r)}"><div class="tgt">Should be <b class="ti">${esc(it.g)}</b> (${esc(it.r)})</div>
+        ${it.self==null?'':`<div>${it.self?'<span class="pill ok">Student: got it</span>':'<span class="pill late">Student: not quite</span>'}${it.hint?' <span class="pill">Used hint</span>':''}</div>`}
         <div class="mark"><button class="no ${g===false?'on':''}" data-k="${k}" data-v="0" aria-label="Mark wrong">✗</button><button class="ok ${g===true?'on':''}" data-k="${k}" data-v="1" aria-label="Mark right">✓</button></div></div>`}).join('')}</div>
       <label>Note for ${esc(x.nick)}</label><input class="note" maxlength="200" value="${esc(x.note||'')}" placeholder="e.g. Nice! Watch the foot on ሊ.">
       <button class="cta sm save" style="margin-top:10px">Save grade</button></div>`).join('')||`<p class="muted">${showAll?'No writing yet.':'Nothing to grade right now.'}</p>`}`;
   el.querySelector('#tg').onclick=()=>gradeBox(el,subs,false);el.querySelector('#al').onclick=()=>gradeBox(el,subs,true);
   el.querySelectorAll('[data-sub]').forEach(card=>{
-    const x=subs.find(y=>y.id===card.dataset.sub);const g=(x.items||[]).map((it,k)=>x.grades?x.grades[k]:it.self);
+    const x=subs.find(y=>y.id===card.dataset.sub);const g=(x.items||[]).map((it,k)=>x.grades?x.grades[k]:(it.self??null));
     card.querySelectorAll('.mark button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;g[k]=b.dataset.v==='1';card.querySelectorAll(`.mark button[data-k="${k}"]`).forEach(z=>z.classList.toggle('on',z===b))});
-    card.querySelector('.save').onclick=async()=>{const note=card.querySelector('.note').value.trim();
+    card.querySelector('.save').onclick=async()=>{if(g.some(v=>v==null))return say('Mark every letter ✓ or ✗ first');const note=card.querySelector('.note').value.trim();
       try{await updateDoc(doc(db,'submissions',x.id),{grades:g,note,gradedAt:Date.now()});Object.assign(x,{grades:g,note});say('Grade saved');gradeBox(el,subs,showAll)}catch(e){say('Could not save the grade')}};
   });
 }
