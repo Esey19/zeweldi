@@ -90,9 +90,11 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .guideBtn{border:2px solid rgba(255,255,255,.45);border-radius:14px;padding:10px 14px;color:#fff;font-weight:700;min-height:48px;white-space:nowrap}
 .divider{display:flex;align-items:center;gap:12px;color:var(--soft);font-weight:600;margin:30px 0 10px}
 .divider::before,.divider::after{content:"";flex:1;height:2px;background:var(--line)}
-.path{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px 0}
+.path{display:flex;flex-direction:column;align-items:center;gap:44px;padding:56px 0 30px}
 .node{position:relative;width:84px;height:84px;display:grid;place-items:center}
-.node svg.ring{position:absolute;inset:-10px;width:104px;height:104px;transform:rotate(-90deg)}
+.node svg.ring{position:absolute;inset:-10px;width:104px;height:104px;transform:rotate(-90deg);pointer-events:none}
+.node .disc{position:relative;z-index:1}
+.node .start{cursor:pointer;z-index:2}
 .node .disc{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:700;color:#fff;background:var(--red);box-shadow:0 6px 0 var(--redD)}
 .node.locked .disc{background:var(--gray);color:light-dark(#8a93a6,#6b7590);box-shadow:0 6px 0 light-dark(#b9bfcc,#252d44)}
 .node.done .disc{background:var(--blue);box-shadow:0 6px 0 var(--blueD)}
@@ -385,6 +387,7 @@ function learn(){
     html+='</div>';
   });
   app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson. "Class is here" shows what everyone is working on right now.</p></section>${rail()}`;
+  app.querySelectorAll('.node .start').forEach(t=>t.onclick=()=>{const b=t.parentElement.querySelector('.disc');if(b&&!b.disabled)b.click()});
   app.querySelectorAll('.disc[data-t]:not([disabled])').forEach(b=>b.onclick=()=>b.dataset.t==='fam'?family(+b.dataset.fi):quiz({set:+b.dataset.set,mode:'set'}));
   app.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>guide(+b.dataset.guide));
   bindRail();
