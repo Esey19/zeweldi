@@ -165,6 +165,9 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .wpanel{margin-top:16px}
 .wpanel .pad{margin:10px auto}
 .wq .pad{margin:14px auto 12px}
+.sound .lw,.opt .lw{display:block}
+.sound .ls{display:block;font-size:15px;font-weight:600;color:var(--soft);margin-top:2px}
+.opt .ls{display:block;font-size:12px;font-weight:600;color:var(--soft)}
 .mark{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mark button{border:2px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
 .mark button.ok.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -194,9 +197,10 @@ const emailFor = nick => nick.toLowerCase() + "@" + STUDENT_DOMAIN;
 
 /* ---------- Letters (Unicode base + 0..6). Romanization is a DRAFT for Esey to check. ---------- */
 const VOW=['e','u','i','a','ie','','o'];
-const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥ'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
+const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'h',th:true},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
 const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Unlocks after the next class',locked:true}];
-const PAIRS={h:'ḥ','ḥ':'h',s:'sh',sh:'s'};
+const PAIRS={0:2,2:0,5:6,6:5};
+const ORDN=['1st','2nd','3rd','4th','5th','6th','7th'];
 const CARDS=[];
 FAM.forEach((f,fi)=>{for(let k=0;k<7;k++)CARDS.push({id:f.base+k,g:String.fromCodePoint(f.base+k),r:f.c+VOW[k],fam:fi,ord:k,set:f.set})});
 const fg=fi=>String.fromCodePoint(FAM[fi].base);
@@ -218,7 +222,10 @@ const famDone=fi=>famPct(fi)>=.67;
 const quizDone=n=>((ME.quiz||{})[n]||0)>=80;
 const learnedCount=s=>CARDS.filter(c=>((s.cards||{})[c.id]||{box:0}).box>=3).length;
 const level=xp=>1+Math.floor((xp||0)/100);
-const label=c=>c.r||FAM[c.fam].c;
+const famName=fi=>fg(fi);
+const sub=c=>`${ORDN[c.ord]} form${FAM[c.fam].th?' · <span class="ti">ሐ</span>':''}`;
+const label=c=>`${c.r}${FAM[c.fam].th?' (ሐ)':''}, ${ORDN[c.ord]} form`;
+const labH=c=>`<span class="lw">${esc(c.r)}</span><small class="ls">${sub(c)}</small>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const $=id=>document.getElementById(id);
@@ -357,7 +364,7 @@ function learn(){
       if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">${esc(s.note)}</span></div>`;return}
       const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
       const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
-      const lab=x.type==='fam'?`${FAM[x.fi].c} family`:`Set ${x.set} quiz`;
+      const lab=x.type==='fam'?`${famName(x.fi)} family`:`Set ${x.set} quiz`;
       const hw=x.type==='fam'&&hwFams.has(x.fi);
       html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''} ${hw?'hw':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'&&!hw?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}${hw?' · homework':''}</span></div>`;
     });
@@ -372,7 +379,7 @@ function family(fi){
   const cards=CARDS.filter(c=>c.fam===fi);let sel=cards[0],trace=true,pad;
   app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button>
     <h1 style="margin-top:16px"><span class="ti">${fg(fi)}</span> family</h1><p class="muted">7 forms, one for each vowel sound. Tap a letter to hear it and practice writing it below.</p>
-    <div class="chart">${cards.map(c=>`<button class="cell" data-id="${c.id}"><span class="g ti">${c.g}</span><span class="r">${esc(label(c))}</span></button>`).join('')}</div>
+    <div class="chart">${cards.map(c=>`<button class="cell" data-id="${c.id}"><span class="g ti">${c.g}</span><span class="r">${esc(c.r)}<br>${ORDN[c.ord]}</span></button>`).join('')}</div>
     <div class="box wpanel"><h3>Write it: <span class="ti" id="wl"></span> <span class="muted" id="wr" style="font-weight:400"></span></h3>
       <p class="muted" style="margin:0;font-size:14px">Trace the gray letter first, then turn tracing off and try it from memory.</p>
       <div class="pad" id="lpad"><div class="ghost ti" id="lghost"></div></div>
@@ -430,8 +437,8 @@ async function profile(){
 /* ---------- Quiz ---------- */
 function options(c){
   const same=CARDS.filter(x=>x.fam===c.fam&&x.id!==c.id),sameOrd=CARDS.filter(x=>x.ord===c.ord&&x.id!==c.id);
-  const pick=[];const twin=PAIRS[FAM[c.fam].c];
-  if(twin){const t=CARDS.find(x=>FAM[x.fam].c===twin&&x.ord===c.ord);if(t)pick.push(t)}
+  const pick=[];const twin=PAIRS[c.fam];
+  if(twin!==undefined){const t=CARDS.find(x=>x.fam===twin&&x.ord===c.ord);if(t)pick.push(t)}
   shuffle(same).slice(0,2).forEach(x=>{if(!pick.includes(x))pick.push(x)});
   shuffle(sameOrd).forEach(x=>{if(pick.length<3&&!pick.includes(x))pick.push(x)});
   return shuffle([c,...pick.slice(0,3)]);
@@ -461,7 +468,7 @@ function quiz(o){
   const writeStep=c=>{
     let hint=false;
     app.innerHTML=`<section>${tag}<div class="bar"><i style="width:${100*i/qs.length}%"></i></div>
-      <div class="box q wq"><div class="prompt">Write the letter that makes this sound</div><div class="sound">${esc(label(c))}</div>
+      <div class="box q wq"><div class="prompt">Write the letter that makes this sound</div><div class="sound">${labH(c)}</div>
       <div class="pad" id="pad"><div class="ghost ti" id="ghost" hidden>${c.g}</div></div>
       <div class="padbar"><button class="cta alt sm" id="clr">Clear</button>${test?'':'<button class="cta alt sm" id="hint">Trace it</button>'}<button class="cta sm" id="chk">Check</button></div>
       ${test?'<p class="muted" style="font-size:13px;margin:10px 0 0">Esey will look at your writing and grade it.</p>':''}</div></section>`;
@@ -486,8 +493,8 @@ function quiz(o){
     const read=k==='read',opts=options(c);
     app.innerHTML=`<section>${tag}<div class="bar"><i style="width:${100*i/qs.length}%"></i></div>
       <div class="box q"><div class="prompt">${read?'How do you read this?':'Which letter makes this sound?'}</div>
-      ${read?`<div class="glyph ti">${c.g}</div>`:`<div class="sound">${esc(label(c))}</div>`}
-      <div class="opts">${opts.map(x=>`<button class="opt ${read?'':'big ti'}" data-id="${x.id}">${read?esc(label(x)):x.g}</button>`).join('')}</div>
+      ${read?`<div class="glyph ti">${c.g}</div>`:`<div class="sound">${labH(c)}</div>`}
+      <div class="opts">${opts.map(x=>`<button class="opt ${read?'':'big ti'}" data-id="${x.id}">${read?labH(x):x.g}</button>`).join('')}</div>
       <div id="fb" style="min-height:28px;margin-top:12px;font-weight:600"></div></div><div id="nx" style="margin-top:14px"></div></section>`;
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
       if(app.querySelector('.opt.right'))return;
