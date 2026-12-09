@@ -175,6 +175,7 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .fc.ok{opacity:1;color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin-top:10px;align-items:center}
 .legend .fc{width:22px;height:22px;font-size:12px}
+.nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle}
 .mark{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mark button{border:2px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
 .mark button.ok.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -257,7 +258,7 @@ function setNav(items,on){
   navs.querySelectorAll('.nav[data-k]').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
   $('thmNav').onclick=()=>{nextTheme();setNav(NAV_ITEMS,NAV_ON)};
 }
-const studentNav=on=>setNav([['learn','Learn'],['review','Review'],['hw','Homework'],['me','Profile']],on);
+const studentNav=on=>{const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['me','Profile']],on)};
 const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['out','Sign out']],on);
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
@@ -346,13 +347,12 @@ const forMe=a=>!a.to||a.to.includes(UID);
 const openHw=()=>ASSIGN.filter(a=>forMe(a)&&!(ME.done||{})[a.id]);
 async function loadAssign(){try{ASSIGN=(await getDocs(collection(db,'assignments'))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.made||0)-(b.made||0))}catch(e){ASSIGN=[]}}
 function rail(){
-  const s=ME,xp=s.xp||0,lv=level(xp),into=xp%100,hw=openHw()[0],d=due().length;
+  const s=ME,xp=s.xp||0,lv=level(xp),into=xp%100,d=due().length;
   const goal=10,doneToday=s.todayDate===today()?s.todayCount:0;
   return `<aside class="rail">
     <div class="box"><div class="me">${buddy(s.av,56)}<div><b>${esc(s.nick)}</b><div class="muted" style="font-size:14px">Level ${lv}</div></div></div>
       <div class="meter"><i style="width:${into}%;background:var(--gold)"></i></div><p class="muted" style="margin:4px 0 0;font-size:13px">${into} / 100 XP to level ${lv+1}</p>
       <div class="stats" style="margin-top:12px"><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${xp}</b><span>total XP</span></div><div><b>${learnedCount(s)}</b><span>letters learned</span></div></div></div>
-    ${hw?`<div class="box hwcard"><h3>Homework from Esey</h3><p style="margin:0 0 4px;font-weight:600">${esc(hw.title)}</p><p class="ti" style="margin:0 0 4px;font-size:22px">${hw.fams.map(fg).join(' ')}</p><p class="muted" style="margin:0 0 12px;font-size:14px">Due ${nice(hw.due)}</p><button class="cta" data-hw="${esc(hw.id)}">Start homework</button></div>`:''}
     <div class="box"><h3>Daily goal</h3><p class="muted" style="margin:0;font-size:14px">Answer ${goal} questions today</p><div class="meter"><i style="width:${Math.min(100,100*doneToday/goal)}%"></i></div><p style="margin:6px 0 0;font-size:14px;font-weight:600">${Math.min(doneToday,goal)} / ${goal}</p></div>
     <div class="box"><h3>Review due</h3><p class="muted" style="margin:0 0 12px;font-size:14px">${d?d+' letters are ready for a quick check.':'Nothing due right now.'}</p><button class="cta alt" data-rev>Start review</button></div>
   </aside>`;
@@ -360,7 +360,6 @@ function rail(){
 function bindRail(){app.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>doHw(b.dataset.hw));app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>quiz({mode:'review'}))}
 function learn(){
   studentNav('learn');app.className='';app.style.maxWidth='';
-  const hwFams=new Set(openHw().flatMap(a=>a.fams));
   const st_=steps();let html='',k=0;
   SETS.forEach(s=>{
     if(s.n>1)html+=`<div class="divider">Set ${s.n}</div>`;
@@ -372,12 +371,11 @@ function learn(){
       const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
       const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
       const lab=x.type==='fam'?`${famName(x.fi)} family`:`Set ${x.set} quiz`;
-      const hw=x.type==='fam'&&hwFams.has(x.fi);
-      html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''} ${hw?'hw':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'&&!hw?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}${hw?' · homework':''}</span></div>`;
+      html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}</span></div>`;
     });
     html+='</div>';
   });
-  app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson. Gold rings are homework.</p></section>${rail()}`;
+  app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson.</p></section>${rail()}`;
   app.querySelectorAll('.disc[data-t]:not([disabled])').forEach(b=>b.onclick=()=>b.dataset.t==='fam'?family(+b.dataset.fi):quiz({set:+b.dataset.set,mode:'set'}));
   app.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>guide(+b.dataset.guide));
   bindRail();
