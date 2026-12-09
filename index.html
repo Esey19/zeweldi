@@ -300,11 +300,13 @@ function signup(){
     $('go').disabled=true;$('go').textContent='Creating…';
     let cred;SIGNING_UP=true;
     try{cred=await createUserWithEmailAndPassword(auth,emailFor(nick),pin)}catch(err){SIGNING_UP=false;$('go').disabled=false;$('go').textContent='Create my account';return say(authMsg(err))}
-    const data={nick,av,role:'student',classCode:code,xp:0,streak:0,last:0,cards:{},quiz:{},done:{},joined:today()};
+    let data={nick,av,role:'student',classCode:code,xp:0,streak:0,last:0,cards:{},quiz:{},done:{},joined:today()},restored=false;
+    try{const r=await getDoc(doc(db,'resets',nick.toLowerCase()));if(r.exists()){const old=r.data().data||{};data={...old,nick:old.nick||nick,role:'student',classCode:code};restored=true}}catch(_){}
     try{await setDoc(doc(db,'users',cred.user.uid),data)}
     catch(err){try{await cred.user.delete()}catch(_){}SIGNING_UP=false;
       $('go').disabled=false;$('go').textContent='Create my account';return say('That class code doesn\'t match. Check with Esey.')}
-    ME=data;UID=cred.user.uid;SIGNING_UP=false;say('Welcome, '+nick+'!');await loadAssign();learn();
+    if(restored){try{await deleteDoc(doc(db,'resets',nick.toLowerCase()))}catch(_){}}
+    ME=data;UID=cred.user.uid;SIGNING_UP=false;say(restored?'Welcome back, '+data.nick+'! Your progress is back.':'Welcome, '+nick+'!');await loadAssign();learn();
   };
 }
 function signin(){
@@ -313,7 +315,7 @@ function signin(){
     <form id="f"><label for="nick">Nickname</label><input id="nick" autocomplete="username" required>
     <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
     <button class="cta" style="margin-top:18px">Sign in</button></form>
-    <p class="muted" style="font-size:13px;margin-top:16px">Forgot your PIN? Ask Esey to reset your account.</p></section>`;
+    <p class="muted" style="font-size:13px;margin-top:16px">Forgot your PIN? Ask Esey to reset it. Then tap <b>Get started</b> and use the same nickname with a new PIN. Your progress comes back.</p></section>`;
   $('bk').onclick=welcome;
   $('f').onsubmit=async e=>{e.preventDefault();
     try{await signInWithEmailAndPassword(auth,emailFor($('nick').value.trim()),$('pin').value.trim())}catch(err){say(authMsg(err))}};
@@ -556,6 +558,7 @@ async function klass(){
   let subs=[];
   try{await Promise.all([loadStuds(),loadAssign()]);const c=await getDoc(doc(db,'config','class'));code=c.exists()?c.data().code:''}
   catch(e){app.innerHTML=`<p class="muted">Couldn't load your class. Make sure the security rules are published and you're signed in as the teacher.</p>`;return}
+  let resets=[];try{resets=(await getDocs(collection(db,'resets'))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   try{subs=(await getDocs(collection(db,'submissions'))).docs.map(d=>({id:d.id,...d.data()})).sort((p,q)=>(q.made||0)-(p.made||0))}catch(e){}
   const pend=u=>subs.filter(x=>x.uid===u&&!x.grades).length;
   const pctOf=(s,fi)=>{const cs=CARDS.filter(c=>c.fam===fi);return cs.reduce((a,c)=>a+Math.min(((s.cards||{})[c.id]||{box:0}).box,3),0)/(cs.length*3)};
@@ -575,11 +578,19 @@ async function klass(){
     ${!code?'<p class="pill late">Set a class code first. Students can\'t join until you do.</p>':''}
     ${a?`<div class="box hwcard" style="margin:16px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Latest homework: ${esc(a.title)}</b><span class="pill">Due ${nice(a.due)}</span></div><p class="ti" style="font-size:22px;margin:6px 0">${a.fams.map(fg).join(' ')}</p><p style="margin:0;font-weight:600">${turnedIn} of ${targets.length} turned in${a.to?' · sent to '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):' · whole class'}</p><div class="meter"><i style="width:${targets.length?100*turnedIn/targets.length:0}%;background:var(--ok)"></i></div></div>`:''}
     <div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th class="n">Level</th><th class="n hide">Streak</th><th>Letter families</th><th></th><th class="n">Review due</th><th>Latest homework</th><th class="n">Writing to grade</th></tr></thead><tbody>
-    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td>${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td class="n">${overdue(s)?`<span class="pill ${overdue(s)>=10?'late':''}">${overdue(s)} letters</span>`:'<span class="pill ok">Caught up</span>'}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No students yet. Share the class code and the link.</td></tr>'}
+    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td style="white-space:nowrap"><button class="cta alt sm" data-reset="${esc(s.uid)}" title="Reset ${esc(s.nick)}'s PIN">Reset PIN</button> ${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td class="n">${overdue(s)?`<span class="pill ${overdue(s)>=10?'late':''}">${overdue(s)} letters</span>`:'<span class="pill ok">Caught up</span>'}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No students yet. Share the class code and the link.</td></tr>'}
     </tbody></table></div>
     <div class="legend"><span><span class="fc ti ok" style="display:inline-grid">ሀ</span> learned</span><span><span class="fc ti dn" style="display:inline-grid">ሀ</span> homework done</span><span><span class="fc ti as" style="display:inline-grid">ሀ</span> assigned, not done</span><span><span class="fc ti" style="display:inline-grid">ሀ</span> not assigned yet</span></div>
-    <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Review due" is how many letters are waiting in their automatic review. 10 or more turns red, meaning they're skipping reviews. "Catch up" shows up when a student is missing families you gave the whole class. It opens the Assign page with that student and the families they're missing already picked.</p><div id="wgr"></div></section>`;
+    <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Review due" is how many letters are waiting in their automatic review. 10 or more turns red, meaning they're skipping reviews. "Catch up" shows up when a student is missing families you gave the whole class. It opens the Assign page with that student and the families they're missing already picked.</p>${resets.length?`<div class="box" style="margin-top:16px;border-color:var(--gold)"><h3>PIN resets in progress</h3>${resets.map(r=>`<p style="margin:8px 0 0"><b>${esc(r.data&&r.data.nick||r.id)}</b>: in Firebase → Authentication, delete <code>${esc(r.id)}@students.zeweldi.app</code> (if you haven't yet). Then tell them to tap <b>Get started</b> with the same nickname, the class code and a new PIN. Their progress comes back.</p>`).join('')}</div>`:''}
+    <div id="wgr"></div></section>`;
   gradeBox($('wgr'),subs,false);
+  app.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{
+    const s=STUDS.find(x=>x.uid===b.dataset.reset);
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to reset';return}
+    const {uid,...data}=s;
+    try{await setDoc(doc(db,'resets',s.nick.toLowerCase()),{data,oldUid:uid,made:Date.now()});await deleteDoc(doc(db,'users',uid));say('Reset started. One more step below.');klass()}
+    catch(e){say('Could not reset. Make sure the latest security rules are published.')}
+  });
   app.querySelectorAll('[data-catch]').forEach(b=>b.onclick=()=>{const s=STUDS.find(x=>x.uid===b.dataset.catch);assign({fams:behind(s),to:[s.uid],title:'Catch up: '+s.nick})});
   $('cf').onsubmit=async e=>{e.preventDefault();const v=$('cc').value.trim().toUpperCase();if(!/^[A-Z0-9]{3,12}$/.test(v))return say('Use 3–12 letters or numbers');
     try{await setDoc(doc(db,'config','class'),{code:v});say('Class code saved');klass()}catch(err){say('Could not save the code')}};
