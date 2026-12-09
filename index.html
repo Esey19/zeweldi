@@ -206,9 +206,11 @@ const emailFor = nick => nick.toLowerCase() + "@" + STUDENT_DOMAIN;
 
 /* ---------- Letters (Unicode base + 0..6). Romanization is a DRAFT for Esey to check. ---------- */
 const VOW=['e','u','i','a','ie','','o'];
-const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥh'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
-const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Unlocks after the next class',locked:true}];
-const PAIRS={0:2,2:0,5:6,6:5};
+const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥh'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'},{set:3,base:0x1250,c:'qh'},{set:3,base:0x1260,c:'b'},{set:3,base:0x1270,c:'t'},{set:3,base:0x1278,c:'ch'}];
+const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Lesson 3',locked:true}];
+// a locked set opens for a student once Esey assigns them homework with any of its letters
+const setOpen=s=>!s.locked||(typeof ME!=='undefined'&&ME&&ASSIGN.filter(forMe).some(a=>a.fams.some(fi=>FAM[fi].set===s.n)));
+const PAIRS={0:2,2:0,5:6,6:5,7:8,8:7,10:11,11:10};
 const ORDN=['1st','2nd','3rd','4th','5th','6th','7th'];
 const CARDS=[];
 FAM.forEach((f,fi)=>{for(let k=0;k<7;k++)CARDS.push({id:f.base+k,g:String.fromCodePoint(f.base+k),r:f.c+VOW[k],fam:fi,ord:k,set:f.set})});
@@ -335,7 +337,7 @@ function teacherLogin(){
 function steps(){
   const out=[];
   SETS.forEach(s=>{
-    if(s.locked){out.push({type:'lockset',set:s.n});return}
+    if(!setOpen(s)){out.push({type:'lockset',set:s.n});return}
     FAM.forEach((f,i)=>{if(f.set===s.n)out.push({type:'fam',fi:i,set:s.n})});
     out.push({type:'quiz',set:s.n});
   });
@@ -370,11 +372,11 @@ function learn(){
   const lastClass=ASSIGN.filter(a=>!a.to).slice(-1)[0];const classF=new Set(lastClass?lastClass.fams:[]);
   SETS.forEach(s=>{
     if(s.n>1)html+=`<div class="divider">Set ${s.n}</div>`;
-    if(!s.locked)html+=`<div class="banner"><div><small>SET ${s.n} · ${esc(s.note).toUpperCase()}</small><h2 class="ti">${FAM.map((f,i)=>i).filter(i=>FAM[i].set===s.n).map(fg).join(' ')}</h2></div><button class="guideBtn" data-guide="${s.n}">Guide</button></div>`;
+    if(setOpen(s))html+=`<div class="banner"><div><small>SET ${s.n} · ${esc(s.note).toUpperCase()}</small><h2 class="ti">${FAM.map((f,i)=>i).filter(i=>FAM[i].set===s.n).map(fg).join(' ')}</h2></div><button class="guideBtn" data-guide="${s.n}">Guide</button></div>`;
     html+='<div class="path">';
     st_.filter(x=>x.set===s.n).forEach(x=>{
       const dx=OFF[k++%OFF.length];
-      if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">${esc(s.note)}</span></div>`;return}
+      if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">Unlocks after the next class</span></div>`;return}
       const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
       const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
       const lab=x.type==='fam'?`${famName(x.fi)} family`:`Set ${x.set} quiz`;
@@ -409,7 +411,7 @@ function family(fi){
 function guide(n){
   app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button><h1 style="margin-top:16px">Set ${n} guide</h1>
     <div class="box"><h3>How the 7 forms work</h3><p style="margin:0">Each letter family has 7 shapes, one per vowel sound. The base shape stays the same and small marks change: a stroke on the right, a foot at the bottom, a longer leg, a little ring. Learn the pattern once and every new family gets faster.</p></div>
-    <div class="box" style="margin-top:12px"><h3>Watch out for look-alikes</h3><p style="margin:0" class="ti">${n===1?'ሀ (h) and ሐ (ḥ) look different but sound close. ሐ is the throaty h.':'ሰ (s) and ሸ (sh): ሸ is ሰ with a line on top.'}</p></div>
+    <div class="box" style="margin-top:12px"><h3>Watch out for look-alikes</h3><p style="margin:0" class="ti">${n===3?'ቀ (qe) and ቐ (qhe): ቐ is ቀ with a line across. ተ (te) and ቸ (che): ቸ is ተ with a line on top, same trick as ሰ and ሸ.':n===1?'ሀ (he) and ሐ (ḥhe) look different but sound close. ሐ is the throaty h.':'ሰ (s) and ሸ (sh): ሸ is ሰ with a line on top.'}</p></div>
     <p class="muted" style="font-size:13px">Guide text is a draft. Esey will check and rewrite it in his own words.</p></section>${rail()}`;
   $('bk').onclick=learn;bindRail();
 }
@@ -430,7 +432,7 @@ async function profile(){
   studentNav('me');busy();app.className='';
   let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',UID)))).docs.map(d=>d.data()).sort((p,q)=>(q.made||0)-(p.made||0)).slice(0,6)}catch(e){}
   app.className='';
-  const s=ME;const sets=SETS.filter(x=>!x.locked);
+  const s=ME;const sets=SETS.filter(setOpen);
   const weak=CARDS.filter(c=>{const q=st(c.id);return q&&q.box<=1});
   app.innerHTML=`<section><div class="me" style="gap:18px">${buddy(s.av,96)}<div><h1 style="margin:0">${esc(s.nick)}</h1><p class="muted" style="margin:0">Level ${level(s.xp)} · joined ${s.joined?nice(s.joined):'today'}</p></div></div>
     <h3 style="margin-top:24px">Progress by set</h3>
