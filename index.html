@@ -197,7 +197,7 @@ const emailFor = nick => nick.toLowerCase() + "@" + STUDENT_DOMAIN;
 
 /* ---------- Letters (Unicode base + 0..6). Romanization is a DRAFT for Esey to check. ---------- */
 const VOW=['e','u','i','a','ie','','o'];
-const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'h',th:true},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
+const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥh'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
 const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Unlocks after the next class',locked:true}];
 const PAIRS={0:2,2:0,5:6,6:5};
 const ORDN=['1st','2nd','3rd','4th','5th','6th','7th'];
@@ -223,8 +223,8 @@ const quizDone=n=>((ME.quiz||{})[n]||0)>=80;
 const learnedCount=s=>CARDS.filter(c=>((s.cards||{})[c.id]||{box:0}).box>=3).length;
 const level=xp=>1+Math.floor((xp||0)/100);
 const famName=fi=>fg(fi);
-const sub=c=>`${ORDN[c.ord]} form${FAM[c.fam].th?' · <span class="ti">ሐ</span>':''}`;
-const label=c=>`${c.r}${FAM[c.fam].th?' (ሐ)':''}, ${ORDN[c.ord]} form`;
+const sub=c=>`${ORDN[c.ord]} form`;
+const label=c=>`${c.r}, ${ORDN[c.ord]} form`;
 const labH=c=>`<span class="lw">${esc(c.r)}</span><small class="ls">${sub(c)}</small>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
