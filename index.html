@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zeweldi</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Zeweldi is a phone-first app for learning to read the Tigrinya fidel (Ge'ez script). Students join a class with a code, pick a letter-buddy mascot, follow a winding learning path whose circles fill as they practice, earn XP and levels, and complete homework their teacher assigns. A teacher view shows the class, assigns letter practice and tracks progress. Blue, red and sand design with an open-book logo, similar in feel to a language-learning app like Duolingo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap">
+<style>
+/* VOICE: friendly but grown-up study app for teens and adults.
+   IDEA: a winding reading path; each student is a letter buddy walking it.
+   PICTURE: the path, big circular nodes with fidel letters; mascots are fidel letters with faces.
+   COLOUR and TYPE: deep blue, book red, sand; Lexend + Noto Sans Ethiopic.
+   LAYOUT: side menu on wide screens, bottom tab bar on phones, path centered, rail on the right. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1424);--ink:light-dark(#111827,#eef2fb);--soft:light-dark(#5b6476,#a7b0c4);--blue:light-dark(#1b3a8a,#7da2ff);--blueD:light-dark(#132a66,#4f74d9);--red:light-dark(#d9412b,#ff7a66);--redD:light-dark(#a8301f,#d9412b);--sand:light-dark(#f1e8d6,#1c2438);--line:light-dark(#e3e6ee,#26304a);--gray:light-dark(#d5d9e2,#323c56);--ok:light-dark(#0f7a4a,#5fd39a);--gold:light-dark(#b7791f,#f6c25b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,"Noto Sans Ethiopic",system-ui,sans-serif;overflow-x:clip}
+.ti{font-family:"Noto Sans Ethiopic",Lexend,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:48px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 6px}
+h1{font-size:28px;line-height:1.15;margin:0 0 6px}
+.muted{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{border-right:2px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:8px;padding:0 8px 18px;color:var(--blue)}
+.brand b{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;border:2px solid transparent;font-weight:600;color:var(--soft);width:100%;text-align:left;min-height:52px}
+.nav svg{width:26px;height:26px;flex:none}
+.nav.on{color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,transparent);border-color:color-mix(in srgb,var(--blue) 35%,transparent)}
+.side .foot{margin-top:auto;font-size:13px;color:var(--soft);padding:0 10px}
+@media(max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:2px solid var(--line);background:var(--bg);z-index:5}
+  .brand,.side .foot{display:none}
+  .nav{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;justify-content:center;min-height:56px}
+  .nav.on{background:none;border-color:transparent}
+}
+.side[hidden]{display:none}
+</style>
+<div class="shell" id="shell">
+<nav class="side" id="side" aria-label="Main" hidden>
+  <div class="brand"><svg viewBox="0 0 120 120" width="42" height="42" aria-hidden="true"><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg><b>Zeweldi</b></div>
+  <div id="navs"></div>
+  <p class="foot">Learn to read Tigrinya.</p>
+</nav>
+
+<style>
+main{padding:22px max(4vw,16px) 120px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start;max-width:1100px;width:100%}
+main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
+@media(max-width:1060px){main{grid-template-columns:minmax(0,1fr)}.rail{order:-1}}
+.proto{font-size:13px;color:var(--soft);background:var(--sand);border-radius:10px;padding:8px 12px;margin-bottom:16px}
+.box{border:2px solid var(--line);border-radius:18px;padding:16px}
+.box h3{margin:0 0 8px;font-size:17px}
+.cta{display:block;width:100%;border-radius:14px;padding:14px;font-weight:700;font-size:17px;min-height:52px;background:var(--red);color:#fff;box-shadow:0 4px 0 var(--redD);text-align:center}
+.cta.alt{background:var(--bg);color:var(--blue);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.cta.sm{display:inline-block;width:auto;padding:10px 16px;min-height:44px;font-size:15px}
+.cta[disabled]{opacity:.5;cursor:default}
+.buddy{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;position:relative;flex:none}
+.buddy .eyes{position:absolute;top:22%;left:0;right:0;display:flex;justify-content:center;gap:16%}
+.buddy .eyes i{width:18%;aspect-ratio:1;background:#fff;border-radius:50%;display:grid;place-items:center}
+.buddy .eyes i::after{content:"";width:50%;aspect-ratio:1;background:#111827;border-radius:50%}
+.buddy .g{margin-top:30%;line-height:1}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pick button{border:3px solid transparent;border-radius:18px;padding:8px 4px;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--soft)}
+.pick button.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--ink)}
+</style>
+<main id="app"></main>
+
+<style>
+.banner{background:var(--blue);color:#fff;border-radius:18px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 0 var(--blueD)}
+.banner small{display:block;opacity:.8;font-weight:600;letter-spacing:.03em}
+.banner h2{margin:2px 0 0;font-size:22px;line-height:1.2}
+.guideBtn{border:2px solid rgba(255,255,255,.45);border-radius:14px;padding:10px 14px;color:#fff;font-weight:700;min-height:48px;white-space:nowrap}
+.divider{display:flex;align-items:center;gap:12px;color:var(--soft);font-weight:600;margin:30px 0 10px}
+.divider::before,.divider::after{content:"";flex:1;height:2px;background:var(--line)}
+.path{display:flex;flex-direction:column;align-items:center;gap:22px;padding:22px 0}
+.node{position:relative;width:84px;height:84px;display:grid;place-items:center}
+.node svg.ring{position:absolute;inset:-10px;width:104px;height:104px;transform:rotate(-90deg)}
+.node .disc{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:700;color:#fff;background:var(--red);box-shadow:0 6px 0 var(--redD)}
+.node.locked .disc{background:var(--gray);color:light-dark(#8a93a6,#6b7590);box-shadow:0 6px 0 light-dark(#b9bfcc,#252d44)}
+.node.done .disc{background:var(--blue);box-shadow:0 6px 0 var(--blueD)}
+.node.quiz .disc{border-radius:22px}
+.node.hw .disc{outline:4px solid var(--gold);outline-offset:4px}
+.node .start{position:absolute;bottom:100%;margin-bottom:14px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:700;color:var(--red);white-space:nowrap;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.node .lab{position:absolute;top:100%;margin-top:12px;font-size:13px;color:var(--soft);white-space:nowrap}
+.rail{display:flex;flex-direction:column;gap:16px}
+.me{display:flex;align-items:center;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:12px;color:var(--soft)}
+.meter{height:14px;background:var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--red);border-radius:10px}
+.hwcard{border-color:color-mix(in srgb,var(--gold) 60%,var(--line))}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.late{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+</style>
+
+<style>
+.chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 18px}
+.cell{border:2px solid var(--line);border-radius:12px;padding:8px 2px 6px;text-align:center;min-height:74px}
+.cell .g{font-size:clamp(26px,6vw,36px);line-height:1.1;display:block}
+.cell .r{font-size:12px;color:var(--soft)}
+.cell.on{border-color:var(--blue);background:var(--sand)}
+.q{text-align:center;padding:24px 16px}
+.q .prompt{color:var(--soft);margin-bottom:6px}
+.q .glyph{font-size:96px;line-height:1.1}
+.q .sound{font-size:44px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.opt{border:2px solid var(--line);border-radius:14px;padding:14px 6px;min-height:64px;font-size:22px;font-weight:600;box-shadow:0 4px 0 var(--line)}
+.opt.big{font-size:40px;font-weight:400}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.bar{height:14px;background:var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.miss{display:flex;flex-wrap:wrap;gap:8px}
+.miss span{border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-size:24px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl th{font-size:13px;color:var(--soft);font-weight:600}
+.tbl td.n{text-align:right;white-space:nowrap}
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.checks label{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:10px;font-size:24px;cursor:pointer;min-height:52px}
+.checks input{width:20px;min-height:0;height:20px;padding:0}
+.seg{display:flex;gap:8px;margin-bottom:16px}
+.seg button{flex:1;border:2px solid var(--line);border-radius:12px;padding:10px;font-weight:700;min-height:48px;color:var(--soft)}
+.seg button.on{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+@media(max-width:600px){.tbl .hide{display:none}}
+</style>
+<div class="toast" id="toast"></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------- Firebase (this config is public by design; the security rules protect the data) ---------- */
+const fb = initializeApp({
+  apiKey: "AIzaSyCrXUgZVhmeRCSzPABldCRPHAAEjUGxKIM",
+  authDomain: "zeweldi-tigringa-learning.firebaseapp.com",
+  projectId: "zeweldi-tigringa-learning",
+  storageBucket: "zeweldi-tigringa-learning.firebasestorage.app",
+  messagingSenderId: "308524335047",
+  appId: "1:308524335047:web:af9b1e8788f9d61a4f63e2"
+});
+const auth = getAuth(fb), db = getFirestore(fb);
+const TEACHER_UID = "4d21O1X2ovUbE2NLfzFw7bD81KA3";
+const STUDENT_DOMAIN = "students.zeweldi.app";
+const emailFor = nick => nick.toLowerCase() + "@" + STUDENT_DOMAIN;
+
+/* ---------- Letters (Unicode base + 0..6). Romanization is a DRAFT for Esey to check. ---------- */
+const VOW=['e','u','i','a','ie','','o'];
+const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥ'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'}];
+const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Unlocks after the next class',locked:true}];
+const PAIRS={h:'ḥ','ḥ':'h',s:'sh',sh:'s'};
+const CARDS=[];
+FAM.forEach((f,fi)=>{for(let k=0;k<7;k++)CARDS.push({id:f.base+k,g:String.fromCodePoint(f.base+k),r:f.c+VOW[k],fam:fi,ord:k,set:f.set})});
+const fg=fi=>String.fromCodePoint(FAM[fi].base);
+const BUDDIES=[{g:'ሀ',bg:'#d9412b',n:'Hu'},{g:'ለ',bg:'#1b3a8a',n:'Lu'},{g:'መ',bg:'#0f7a4a',n:'Mo'},{g:'ረ',bg:'#7b3fa0',n:'Ri'},{g:'ሰ',bg:'#b7791f',n:'Sa'},{g:'ቀ',bg:'#0e7490',n:'Qe'},{g:'ዘ',bg:'#be185d',n:'Ze'},{g:'ገ',bg:'#334155',n:'Ge'}];
+const buddy=(i,size)=>{const b=BUDDIES[i]||BUDDIES[0];return `<span class="buddy ti" style="width:${size}px;height:${size}px;background:${b.bg};font-size:${Math.round(size*.42)}px" aria-hidden="true"><span class="eyes"><i></i><i></i></span><span class="g">${b.g}</span></span>`};
+
+/* ---------- State ---------- */
+let ME=null, UID=null, ASSIGN=[], SIGNING_UP=false;
+const dnum=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
+const today=()=>dnum(0);
+const iso=n=>{const s=String(n);return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6)};
+const fromIso=v=>+String(v).replace(/-/g,'');
+const nice=n=>{const s=String(n);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const GAP=[0,1,3,7,21,60];
+const st=id=>(ME.cards||{})[id]||null;
+const due=()=>CARDS.filter(c=>{const s=st(c.id);return s&&s.due<=today()});
+const famPct=fi=>{const cs=CARDS.filter(c=>c.fam===fi);return Math.min(1,cs.reduce((a,c)=>a+Math.min((st(c.id)||{box:0}).box,3),0)/(cs.length*3))};
+const famDone=fi=>famPct(fi)>=.67;
+const quizDone=n=>((ME.quiz||{})[n]||0)>=80;
+const learnedCount=s=>CARDS.filter(c=>((s.cards||{})[c.id]||{box:0}).box>=3).length;
+const level=xp=>1+Math.floor((xp||0)/100);
+const label=c=>c.r||FAM[c.fam].c;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+const app=$('app'),side=$('side'),navs=$('navs'),toast=$('toast');
+let tt;const say=m=>{toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),2400)};
+const busy=(m='Loading…')=>{app.className='single';app.innerHTML=`<p class="muted" style="text-align:center;padding:20vh 0">${esc(m)}</p>`};
+const saveMe=async()=>{try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}};
+const authMsg=e=>({'auth/email-already-in-use':'That nickname is taken','auth/invalid-credential':'Nickname or PIN doesn\'t match','auth/wrong-password':'Nickname or PIN doesn\'t match','auth/user-not-found':'Nickname or PIN doesn\'t match','auth/weak-password':'PIN must be 6 numbers','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection'})[e.code]||'Something went wrong. Try again.';
+
+const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
+function setNav(items,on){
+  side.hidden=false;
+  navs.innerHTML=items.map(([k,t])=>`<button class="nav ${k===on?'on':''}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${t}</button>`).join('');
+  navs.querySelectorAll('.nav').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
+}
+const studentNav=on=>setNav([['learn','Learn'],['review','Review'],['hw','Homework'],['me','Profile']],on);
+const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['out','Sign out']],on);
+const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
+
+/* ---------- Welcome / sign up / sign in ---------- */
+function welcome(){
+  side.hidden=true;app.className='single';app.style.maxWidth='';
+  app.innerHTML=`<section style="text-align:center;padding-top:6vh">${BOOK}
+    <h1 style="font-size:40px;color:var(--blue);margin-top:8px">Zeweldi</h1>
+    <p class="muted" style="font-size:18px;margin:0 0 28px">Learn to read Tigrinya.</p>
+    <div style="display:grid;gap:14px;max-width:360px;margin:0 auto">
+      <button class="cta" id="su">Get started</button>
+      <button class="cta alt" id="si">I already have an account</button>
+      <button class="muted" id="te" style="margin-top:10px;min-height:44px;text-decoration:underline">I'm the teacher</button>
+    </div></section>`;
+  $('su').onclick=()=>signup();$('si').onclick=signin;$('te').onclick=teacherLogin;
+}
+function signup(){
+  app.className='single';side.hidden=true;
+  app.innerHTML=`<section><button class="cta alt sm" id="bk">← Back</button>
+    <h1 style="margin-top:18px">Join your class</h1><p class="muted">Ask Esey for the class code. No email needed.</p>
+    <form id="f">
+      <label for="code">Class code</label><input id="code" autocomplete="off" required>
+      <label for="nick">Nickname</label><input id="nick" maxlength="16" autocomplete="username" placeholder="Letters, numbers or _" required>
+      <label for="pin">6-digit PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" placeholder="So only you can sign in" required>
+      <label>Pick your letter buddy</label>
+      <div class="pick" id="pick">${BUDDIES.map((b,i)=>`<button type="button" data-i="${i}" class="${i===0?'on':''}" aria-label="Buddy ${b.n}">${buddy(i,56)}${b.n}</button>`).join('')}</div>
+      <p class="muted" style="font-size:13px">Use a nickname, not your full name. Write your PIN down somewhere safe.</p>
+      <button class="cta" style="margin-top:18px" id="go">Create my account</button>
+    </form></section>`;
+  let av=0;
+  $('bk').onclick=welcome;
+  app.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{av=+b.dataset.i;app.querySelectorAll('#pick button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('f').onsubmit=async e=>{e.preventDefault();
+    const nick=$('nick').value.trim(),code=$('code').value.trim().toUpperCase(),pin=$('pin').value.trim();
+    if(!/^[A-Za-z0-9_]{2,16}$/.test(nick))return say('Nickname: 2–16 letters, numbers or _');
+    if(!/^\d{6}$/.test(pin))return say('PIN must be 6 numbers');
+    $('go').disabled=true;$('go').textContent='Creating…';
+    let cred;SIGNING_UP=true;
+    try{cred=await createUserWithEmailAndPassword(auth,emailFor(nick),pin)}catch(err){SIGNING_UP=false;$('go').disabled=false;$('go').textContent='Create my account';return say(authMsg(err))}
+    const data={nick,av,role:'student',classCode:code,xp:0,streak:0,last:0,cards:{},quiz:{},done:{},joined:today()};
+    try{await setDoc(doc(db,'users',cred.user.uid),data)}
+    catch(err){try{await cred.user.delete()}catch(_){}SIGNING_UP=false;
+      $('go').disabled=false;$('go').textContent='Create my account';return say('That class code doesn\'t match. Check with Esey.')}
+    ME=data;UID=cred.user.uid;SIGNING_UP=false;say('Welcome, '+nick+'!');await loadAssign();learn();
+  };
+}
+function signin(){
+  app.className='single';side.hidden=true;
+  app.innerHTML=`<section><button class="cta alt sm" id="bk">← Back</button><h1 style="margin-top:18px">Welcome back</h1>
+    <form id="f"><label for="nick">Nickname</label><input id="nick" autocomplete="username" required>
+    <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+    <button class="cta" style="margin-top:18px">Sign in</button></form>
+    <p class="muted" style="font-size:13px;margin-top:16px">Forgot your PIN? Ask Esey to reset your account.</p></section>`;
+  $('bk').onclick=welcome;
+  $('f').onsubmit=async e=>{e.preventDefault();
+    try{await signInWithEmailAndPassword(auth,emailFor($('nick').value.trim()),$('pin').value.trim())}catch(err){say(authMsg(err))}};
+}
+function teacherLogin(){
+  app.className='single';side.hidden=true;
+  app.innerHTML=`<section><button class="cta alt sm" id="bk">← Back</button><h1 style="margin-top:18px">Teacher sign in</h1>
+    <form id="f"><label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="cta" style="margin-top:18px">Open teacher view</button></form></section>`;
+  $('bk').onclick=welcome;
+  $('f').onsubmit=async e=>{e.preventDefault();
+    try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}catch(err){say(authMsg(err))}};
+}
+
+/* ---------- Student: path, rail, homework ---------- */
+function steps(){
+  const out=[];
+  SETS.forEach(s=>{
+    if(s.locked){out.push({type:'lockset',set:s.n});return}
+    FAM.forEach((f,i)=>{if(f.set===s.n)out.push({type:'fam',fi:i,set:s.n})});
+    out.push({type:'quiz',set:s.n});
+  });
+  let cur=-1;
+  out.forEach((x,i)=>{x.done=x.type==='fam'?famDone(x.fi):x.type==='quiz'?quizDone(x.set):false;if(cur<0&&!x.done&&x.type!=='lockset')cur=i});
+  out.forEach((x,i)=>{x.state=x.type==='lockset'?'locked':x.done?'done':i===cur?'current':'locked'});
+  return out;
+}
+const OFF=[0,56,84,56,0,-56,-84,-56];
+const ring=p=>{const r=46,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*p} ${C}"/></svg>`};
+const forMe=a=>!a.to||a.to.includes(UID);
+const openHw=()=>ASSIGN.filter(a=>forMe(a)&&!(ME.done||{})[a.id]);
+async function loadAssign(){try{ASSIGN=(await getDocs(collection(db,'assignments'))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.made||0)-(b.made||0))}catch(e){ASSIGN=[]}}
+function rail(){
+  const s=ME,xp=s.xp||0,lv=level(xp),into=xp%100,hw=openHw()[0],d=due().length;
+  const goal=10,doneToday=s.todayDate===today()?s.todayCount:0;
+  return `<aside class="rail">
+    <div class="box"><div class="me">${buddy(s.av,56)}<div><b>${esc(s.nick)}</b><div class="muted" style="font-size:14px">Level ${lv}</div></div></div>
+      <div class="meter"><i style="width:${into}%;background:var(--gold)"></i></div><p class="muted" style="margin:4px 0 0;font-size:13px">${into} / 100 XP to level ${lv+1}</p>
+      <div class="stats" style="margin-top:12px"><div><b>${s.streak||0}</b><span>day streak</span></div><div><b>${xp}</b><span>total XP</span></div><div><b>${learnedCount(s)}</b><span>letters learned</span></div></div></div>
+    ${hw?`<div class="box hwcard"><h3>Homework from Esey</h3><p style="margin:0 0 4px;font-weight:600">${esc(hw.title)}</p><p class="ti" style="margin:0 0 4px;font-size:22px">${hw.fams.map(fg).join(' ')}</p><p class="muted" style="margin:0 0 12px;font-size:14px">Due ${nice(hw.due)}</p><button class="cta" data-hw="${esc(hw.id)}">Start homework</button></div>`:''}
+    <div class="box"><h3>Daily goal</h3><p class="muted" style="margin:0;font-size:14px">Answer ${goal} questions today</p><div class="meter"><i style="width:${Math.min(100,100*doneToday/goal)}%"></i></div><p style="margin:6px 0 0;font-size:14px;font-weight:600">${Math.min(doneToday,goal)} / ${goal}</p></div>
+    <div class="box"><h3>Review due</h3><p class="muted" style="margin:0 0 12px;font-size:14px">${d?d+' letters are ready for a quick check.':'Nothing due right now.'}</p><button class="cta alt" data-rev>Start review</button></div>
+  </aside>`;
+}
+function bindRail(){app.querySelectorAll('[data-hw]').forEach(b=>b.onclick=()=>doHw(b.dataset.hw));app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>quiz({mode:'review'}))}
+function learn(){
+  studentNav('learn');app.className='';app.style.maxWidth='';
+  const hwFams=new Set(openHw().flatMap(a=>a.fams));
+  const st_=steps();let html='',k=0;
+  SETS.forEach(s=>{
+    if(s.n>1)html+=`<div class="divider">Set ${s.n}</div>`;
+    if(!s.locked)html+=`<div class="banner"><div><small>SET ${s.n} · ${esc(s.note).toUpperCase()}</small><h2 class="ti">${FAM.map((f,i)=>i).filter(i=>FAM[i].set===s.n).map(fg).join(' ')}</h2></div><button class="guideBtn" data-guide="${s.n}">Guide</button></div>`;
+    html+='<div class="path">';
+    st_.filter(x=>x.set===s.n).forEach(x=>{
+      const dx=OFF[k++%OFF.length];
+      if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">${esc(s.note)}</span></div>`;return}
+      const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
+      const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
+      const lab=x.type==='fam'?`${FAM[x.fi].c} family`:`Set ${x.set} quiz`;
+      const hw=x.type==='fam'&&hwFams.has(x.fi);
+      html+=`<div class="node ${x.state} ${x.type==='quiz'?'quiz':''} ${hw?'hw':''}" style="transform:translateX(${dx}px)">${x.state!=='locked'?ring(p):''}${x.state==='current'?'<span class="start">START</span>':''}<button class="disc ti" data-t="${x.type}" data-fi="${x.fi??''}" data-set="${x.set}" ${x.state==='locked'&&!hw?'disabled':''} aria-label="${esc(lab)}">${glyph}</button><span class="lab">${esc(lab)}${hw?' · homework':''}</span></div>`;
+    });
+    html+='</div>';
+  });
+  app.innerHTML=`<section><div class="proto">Sounds coming soon · letter sounds under each form are a draft</div>${html}<p class="muted" style="text-align:center;font-size:14px">New to the class? Follow the path from the top. It catches you up before the next live lesson. Gold rings are homework.</p></section>${rail()}`;
+  app.querySelectorAll('.disc[data-t]:not([disabled])').forEach(b=>b.onclick=()=>b.dataset.t==='fam'?family(+b.dataset.fi):quiz({set:+b.dataset.set,mode:'set'}));
+  app.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>guide(+b.dataset.guide));
+  bindRail();
+}
+function family(fi){
+  app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button>
+    <h1 style="margin-top:16px"><span class="ti">${fg(fi)}</span> family</h1><p class="muted">7 forms, one for each vowel sound. Tap a letter to hear it.</p>
+    <div class="chart">${CARDS.filter(c=>c.fam===fi).map(c=>`<button class="cell" data-id="${c.id}"><span class="g ti">${c.g}</span><span class="r">${esc(label(c))}</span></button>`).join('')}</div>
+    <button class="cta" id="go">Practice this family</button></section>${rail()}`;
+  app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>{app.querySelectorAll('.cell.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');say('Sound coming soon: Esey is recording it')});
+  $('bk').onclick=learn;$('go').onclick=()=>quiz({fi,mode:'fam'});bindRail();window.scrollTo(0,0);
+}
+function guide(n){
+  app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button><h1 style="margin-top:16px">Set ${n} guide</h1>
+    <div class="box"><h3>How the 7 forms work</h3><p style="margin:0">Each letter family has 7 shapes, one per vowel sound. The base shape stays the same and small marks change: a stroke on the right, a foot at the bottom, a longer leg, a little ring. Learn the pattern once and every new family gets faster.</p></div>
+    <div class="box" style="margin-top:12px"><h3>Watch out for look-alikes</h3><p style="margin:0" class="ti">${n===1?'ሀ (h) and ሐ (ḥ) look different but sound close. ሐ is the throaty h.':'ሰ (s) and ሸ (sh): ሸ is ሰ with a line on top.'}</p></div>
+    <p class="muted" style="font-size:13px">Guide text is a draft. Esey will check and rewrite it in his own words.</p></section>${rail()}`;
+  $('bk').onclick=learn;bindRail();
+}
+async function homework(){
+  studentNav('hw');busy();await loadAssign();app.className='';
+  const mine=ASSIGN.filter(forMe);
+  app.innerHTML=`<section><h1>Homework</h1><p class="muted">Assigned by Esey. Finish it before class.</p>
+    ${mine.length?mine.slice().reverse().map(a=>{const d=(ME.done||{})[a.id];const late=!d&&a.due<today();
+      return `<div class="box" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(a.title)}</b>${d?`<span class="pill ok">Done · ${d.score}%</span>`:late?'<span class="pill late">Late</span>':`<span class="pill">Due ${nice(a.due)}</span>`}</div>
+      <p class="ti" style="font-size:24px;margin:6px 0 12px">${a.fams.map(fg).join(' ')}</p>${d?'':`<button class="cta" data-hw="${esc(a.id)}">Start</button>`}</div>`}).join(''):'<p class="muted">No homework right now.</p>'}</section>${rail()}`;
+  bindRail();
+}
+function doHw(id){const a=ASSIGN.find(x=>x.id===id);if(a)quiz({mode:'hw',hw:a})}
+function profile(){
+  studentNav('me');app.className='';
+  const s=ME;const sets=SETS.filter(x=>!x.locked);
+  const weak=CARDS.filter(c=>{const q=st(c.id);return q&&q.box<=1});
+  app.innerHTML=`<section><div class="me" style="gap:18px">${buddy(s.av,96)}<div><h1 style="margin:0">${esc(s.nick)}</h1><p class="muted" style="margin:0">Level ${level(s.xp)} · joined ${s.joined?nice(s.joined):'today'}</p></div></div>
+    <h3 style="margin-top:24px">Progress by set</h3>
+    ${sets.map(x=>{const fis=FAM.map((f,i)=>i).filter(i=>FAM[i].set===x.n);const p=Math.round(100*fis.reduce((a,i)=>a+famPct(i),0)/fis.length);return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span><b>Set ${x.n}</b> <span class="ti">${fis.map(fg).join(' ')}</span></span><b>${p}%</b></div><div class="meter"><i style="width:${p}%;background:var(--blue)"></i></div></div>`}).join('')}
+    <h3 style="margin-top:22px">Letters to work on</h3>
+    ${weak.length?`<div class="miss">${weak.map(m=>`<span class="ti">${m.g}</span>`).join('')}</div>`:'<p class="muted">None yet. Missed letters show up here.</p>'}
+    <h3 style="margin-top:22px">Change buddy</h3><div class="pick">${BUDDIES.map((b,i)=>`<button data-av="${i}" class="${i===s.av?'on':''}" aria-label="Buddy ${b.n}">${buddy(i,48)}${b.n}</button>`).join('')}</div>
+    <button class="cta alt" id="so" style="margin-top:24px">Sign out</button></section>${rail()}`;
+  app.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{s.av=+b.dataset.av;await saveMe();profile()});
+  $('so').onclick=()=>signOut(auth);bindRail();
+}
+
+/* ---------- Quiz ---------- */
+function options(c){
+  const same=CARDS.filter(x=>x.fam===c.fam&&x.id!==c.id),sameOrd=CARDS.filter(x=>x.ord===c.ord&&x.id!==c.id);
+  const pick=[];const twin=PAIRS[FAM[c.fam].c];
+  if(twin){const t=CARDS.find(x=>FAM[x.fam].c===twin&&x.ord===c.ord);if(t)pick.push(t)}
+  shuffle(same).slice(0,2).forEach(x=>{if(!pick.includes(x))pick.push(x)});
+  shuffle(sameOrd).forEach(x=>{if(pick.length<3&&!pick.includes(x))pick.push(x)});
+  return shuffle([c,...pick.slice(0,3)]);
+}
+function quiz(o){
+  const s=ME;studentNav(o.mode==='review'?'review':o.mode==='hw'?'hw':'learn');app.className='single';
+  let pool;
+  if(o.mode==='fam')pool=shuffle(CARDS.filter(c=>c.fam===o.fi)).concat(shuffle(due().filter(c=>c.fam!==o.fi)).slice(0,3));
+  else if(o.mode==='set')pool=shuffle(CARDS.filter(c=>c.set===o.set)).slice(0,10).concat(shuffle(CARDS.filter(c=>c.set<o.set)).slice(0,4));
+  else if(o.mode==='hw')pool=shuffle(CARDS.filter(c=>o.hw.fams.includes(c.fam))).slice(0,12).concat(shuffle(due().filter(c=>!o.hw.fams.includes(c.fam))).slice(0,3));
+  else{pool=due();if(pool.length<6){const seen=CARDS.filter(c=>st(c.id)&&!pool.includes(c));pool=pool.concat(shuffle(seen.length?seen:CARDS.filter(c=>c.set===1)).slice(0,10-pool.length))}pool=pool.slice(0,12)}
+  const qs=shuffle(pool);let i=0,right=0,gained=0;const missed=[];
+  const step=()=>{
+    if(i>=qs.length)return done();
+    const c=qs[i],read=Math.random()<.5,opts=options(c);
+    app.innerHTML=`<section>${o.mode==='hw'?`<p class="pill" style="margin:0 0 10px">Homework · ${esc(o.hw.title)}</p>`:''}<div class="bar"><i style="width:${100*i/qs.length}%"></i></div>
+      <div class="box q"><div class="prompt">${read?'How do you read this?':'Which letter makes this sound?'}</div>
+      ${read?`<div class="glyph ti">${c.g}</div>`:`<div class="sound">${esc(label(c))}</div>`}
+      <div class="opts">${opts.map(x=>`<button class="opt ${read?'':'big ti'}" data-id="${x.id}">${read?esc(label(x)):x.g}</button>`).join('')}</div>
+      <div id="fb" style="min-height:28px;margin-top:12px;font-weight:600"></div></div><div id="nx" style="margin-top:14px"></div></section>`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(app.querySelector('.opt.right'))return;
+      const ok=+b.dataset.id===c.id;
+      app.querySelector(`.opt[data-id="${c.id}"]`).classList.add('right');
+      if(ok){right++;gained+=10}else{b.classList.add('wrong');missed.push(c)}
+      s.cards=s.cards||{};const q=s.cards[c.id]||{box:0};q.box=ok?Math.min(q.box+1,5):1;q.due=dnum(GAP[q.box]);s.cards[c.id]=q;
+      if(s.todayDate!==today()){s.todayDate=today();s.todayCount=0}s.todayCount++;
+      if(s.last!==today()){s.streak=s.last===dnum(-1)?(s.streak||0)+1:1;s.last=today()}
+      $('fb').innerHTML=ok?'<span style="color:var(--ok)">Nice! +10 XP</span>':`<span style="color:var(--red)">That was <span class="ti">${c.g}</span> (${esc(label(c))}). It'll come back soon.</span>`;
+      $('nx').innerHTML=`<button class="cta" id="next">${i+1<qs.length?'Continue':'See results'}</button>`;
+      $('next').onclick=()=>{i++;step()};
+    });
+  };
+  const done=async()=>{
+    const pct=Math.round(100*right/qs.length),before=level(s.xp);
+    s.xp=(s.xp||0)+gained;
+    if(o.mode==='set'){s.quiz=s.quiz||{};s.quiz[o.set]=Math.max(s.quiz[o.set]||0,pct)}
+    if(o.mode==='hw'){s.done=s.done||{};s.done[o.hw.id]={score:pct,on:today()}}
+    busy('Saving…');await saveMe();const up=level(s.xp)>before;
+    app.innerHTML=`<section><div class="box q">${buddy(s.av,80)}<div class="prompt" style="margin-top:10px">${o.mode==='hw'?'Homework turned in':'Lesson complete'}</div><div class="sound">${right} / ${qs.length}</div>
+      <p style="font-weight:700;color:var(--gold);margin:4px 0">+${gained} XP${up?` · Level up! You're level ${level(s.xp)}`:''}</p>
+      <p class="muted">${o.mode==='set'&&pct<80?'Score 80% or more to finish this set. Missed letters come back tomorrow.':o.mode==='hw'?'Esey can see your score in the class view.':'Missed letters come back tomorrow, and older ones keep showing up so you don\'t forget them.'}</p></div>
+      ${missed.length?`<h3>Review these</h3><div class="miss">${missed.map(m=>`<span class="ti">${m.g}</span>`).join('')}</div>`:''}
+      <button class="cta" id="bk" style="margin-top:16px">Back to path</button></section>`;
+    $('bk').onclick=learn;
+  };
+  step();window.scrollTo(0,0);
+}
+
+/* ---------- Teacher ---------- */
+let STUDS=[];
+async function loadStuds(){STUDS=(await getDocs(collection(db,'users'))).docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.xp||0)-(a.xp||0))}
+async function klass(){
+  teacherNav('class');busy();app.style.maxWidth='900px';
+  let code='';
+  try{await Promise.all([loadStuds(),loadAssign()]);const c=await getDoc(doc(db,'config','class'));code=c.exists()?c.data().code:''}
+  catch(e){app.innerHTML=`<p class="muted">Couldn't load your class. Make sure the security rules are published and you're signed in as the teacher.</p>`;return}
+  app.className='single';
+  const a=ASSIGN[ASSIGN.length-1];
+  const forS=(a,s)=>!a.to||a.to.includes(s.uid);
+  const targets=a?STUDS.filter(s=>forS(a,s)):[];
+  const turnedIn=a?targets.filter(s=>(s.done||{})[a.id]).length:0;
+  app.innerHTML=`<section><h1>Your class</h1>
+    <form id="cf" class="box" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:12px 0"><div style="flex:1 1 200px"><label for="cc" style="margin-top:0">Class code students use to join</label><input id="cc" value="${esc(code)}" maxlength="12" placeholder="e.g. TIG101" required></div><button class="cta sm">${code?'Update':'Set code'}</button></form>
+    ${!code?'<p class="pill late">Set a class code first. Students can\'t join until you do.</p>':''}
+    ${a?`<div class="box hwcard" style="margin:16px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Latest homework: ${esc(a.title)}</b><span class="pill">Due ${nice(a.due)}</span></div><p class="ti" style="font-size:22px;margin:6px 0">${a.fams.map(fg).join(' ')}</p><p style="margin:0;font-weight:600">${turnedIn} of ${targets.length} turned in${a.to?' · sent to '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):' · whole class'}</p><div class="meter"><i style="width:${targets.length?100*turnedIn/targets.length:0}%;background:var(--ok)"></i></div></div>`:''}
+    <div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th class="n">Level</th><th class="n hide">Streak</th><th class="n">Letters</th><th>Latest homework</th></tr></thead><tbody>
+    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td class="n">${learnedCount(s)} / 56</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td></tr>`}).join('')||'<tr><td colspan="5" class="muted">No students yet. Share the class code and the link.</td></tr>'}
+    </tbody></table></div>
+    <p class="muted" style="font-size:13px">"Letters" counts forms a student has gotten right several times, spaced over days.</p></section>`;
+  $('cf').onsubmit=async e=>{e.preventDefault();const v=$('cc').value.trim().toUpperCase();if(!/^[A-Z0-9]{3,12}$/.test(v))return say('Use 3–12 letters or numbers');
+    try{await setDoc(doc(db,'config','class'),{code:v});say('Class code saved');klass()}catch(err){say('Could not save the code')}};
+}
+async function assign(){
+  teacherNav('assign');busy();app.style.maxWidth='640px';
+  try{await Promise.all([loadStuds(),loadAssign()])}catch(e){}
+  app.className='single';
+  app.innerHTML=`<section><h1>Assign homework</h1><p class="muted">Pick the letter families to practice. Students see it on their home screen, and quizzes mix in older letters too.</p>
+    <form id="f"><label for="t">Title</label><input id="t" maxlength="60" value="Practice this week's letters" required>
+    <label>Letter families</label><div class="checks">${FAM.map((f,i)=>`<label><input type="checkbox" value="${i}"><span class="ti">${fg(i)}</span></label>`).join('')}</div>
+    <label>Send to</label><div class="seg" id="who"><button type="button" class="on" data-w="all">Whole class</button><button type="button" data-w="pick">Pick students</button></div>
+    <div id="pickS" hidden><p class="muted" style="margin:0 0 8px;font-size:14px">Great for catching up students who joined late.</p>${STUDS.map(s=>`<label style="display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0"><input type="checkbox" class="stu" value="${esc(s.uid)}" style="width:20px;height:20px;min-height:0">${buddy(s.av,30)}${esc(s.nick)}</label>`).join('')||'<p class="muted">No students have joined yet.</p>'}</div>
+    <label for="d">Due date</label><input id="d" type="date" value="${iso(dnum(2))}" required>
+    <button class="cta" style="margin-top:18px" id="send">Send</button></form>
+    <h3 style="margin-top:28px">Sent so far</h3>${ASSIGN.slice().reverse().map(a=>`<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(a.title)}</b><div class="ti" style="font-size:20px">${a.fams.map(fg).join(' ')}</div><div class="muted" style="font-size:13px">${a.to?'To: '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):'Whole class'} · due ${nice(a.due)}</div></div><button class="cta alt sm" data-del="${esc(a.id)}" aria-label="Delete ${esc(a.title)}">Delete</button></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</section>`;
+  let who='all';
+  app.querySelectorAll('#who button').forEach(b=>b.onclick=()=>{who=b.dataset.w;app.querySelectorAll('#who button').forEach(x=>x.classList.toggle('on',x===b));$('pickS').hidden=who!=='pick'});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
+    try{await deleteDoc(doc(db,'assignments',b.dataset.del));say('Deleted');assign()}catch(e){say('Could not delete')}});
+  $('f').onsubmit=async e=>{e.preventDefault();
+    const fams=[...app.querySelectorAll('.checks input:checked')].map(x=>+x.value);
+    if(!fams.length)return say('Pick at least one letter family');
+    const to=who==='pick'?[...app.querySelectorAll('.stu:checked')].map(x=>x.value):null;
+    if(to&&!to.length)return say('Pick at least one student');
+    $('send').disabled=true;
+    try{await addDoc(collection(db,'assignments'),{title:$('t').value.trim()||'Homework',fams,to,due:fromIso($('d').value),made:Date.now()});say('Sent');klass()}
+    catch(err){$('send').disabled=false;say('Could not send. Check the security rules.')}};
+}
+
+const ROUTES={learn,review:()=>quiz({mode:'review'}),hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
+
+/* ---------- Start ---------- */
+busy();
+onAuthStateChanged(auth,async u=>{
+  if(SIGNING_UP)return;
+  if(!u){ME=null;UID=null;return welcome()}
+  UID=u.uid;
+  if(u.uid===TEACHER_UID)return klass();
+  busy();
+  try{
+    if(!ME){const snap=await getDoc(doc(db,'users',u.uid));if(!snap.exists()){await signOut(auth);return say('Account not finished. Try signing up again.')}ME=snap.data()}
+    await loadAssign();learn();
+  }catch(e){say('Could not load your account. Check your connection.');welcome()}
+});
+</script>
+</body>
+</html>
