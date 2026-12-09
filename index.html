@@ -168,6 +168,13 @@ main.single{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto}
 .sound .lw,.opt .lw{display:block}
 .sound .ls{display:block;font-size:15px;font-weight:600;color:var(--soft);margin-top:2px}
 .opt .ls{display:block;font-size:12px;font-weight:600;color:var(--soft)}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;min-width:200px}
+.fc{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:17px;border:2px solid var(--line);color:var(--soft);opacity:.55}
+.fc.as{opacity:1;color:var(--ink);border-color:var(--gold)}
+.fc.dn{opacity:1;color:var(--blue);border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.fc.ok{opacity:1;color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);margin-top:10px;align-items:center}
+.legend .fc{width:22px;height:22px;font-size:12px}
 .mark{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mark button{border:2px solid var(--line);border-radius:10px;min-height:44px;font-weight:700}
 .mark button.ok.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -540,6 +547,12 @@ async function klass(){
   catch(e){app.innerHTML=`<p class="muted">Couldn't load your class. Make sure the security rules are published and you're signed in as the teacher.</p>`;return}
   try{subs=(await getDocs(collection(db,'submissions'))).docs.map(d=>({id:d.id,...d.data()})).sort((p,q)=>(q.made||0)-(p.made||0))}catch(e){}
   const pend=u=>subs.filter(x=>x.uid===u&&!x.grades).length;
+  const pctOf=(s,fi)=>{const cs=CARDS.filter(c=>c.fam===fi);return cs.reduce((a,c)=>a+Math.min(((s.cards||{})[c.id]||{box:0}).box,3),0)/(cs.length*3)};
+  const covered=[...new Set(ASSIGN.flatMap(x=>x.fams))].sort((p,q)=>p-q);
+  const famState=(s,fi)=>{const mine=ASSIGN.filter(x=>(!x.to||x.to.includes(s.uid))&&x.fams.includes(fi));
+    if(pctOf(s,fi)>=.67)return 'ok';if(mine.some(x=>(s.done||{})[x.id]))return 'dn';if(mine.length)return 'as';return ''};
+  const behind=s=>covered.filter(fi=>!['ok','dn'].includes(famState(s,fi)));
+  const stName={ok:'learned',dn:'homework done',as:'assigned, not done','':'not assigned yet'};
   app.className='single';
   const a=ASSIGN[ASSIGN.length-1];
   const forS=(a,s)=>!a.to||a.to.includes(s.uid);
@@ -549,23 +562,26 @@ async function klass(){
     <form id="cf" class="box" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:12px 0"><div style="flex:1 1 200px"><label for="cc" style="margin-top:0">Class code students use to join</label><input id="cc" value="${esc(code)}" maxlength="12" placeholder="e.g. TIG101" required></div><button class="cta sm">${code?'Update':'Set code'}</button></form>
     ${!code?'<p class="pill late">Set a class code first. Students can\'t join until you do.</p>':''}
     ${a?`<div class="box hwcard" style="margin:16px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Latest homework: ${esc(a.title)}</b><span class="pill">Due ${nice(a.due)}</span></div><p class="ti" style="font-size:22px;margin:6px 0">${a.fams.map(fg).join(' ')}</p><p style="margin:0;font-weight:600">${turnedIn} of ${targets.length} turned in${a.to?' · sent to '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):' · whole class'}</p><div class="meter"><i style="width:${targets.length?100*turnedIn/targets.length:0}%;background:var(--ok)"></i></div></div>`:''}
-    <div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th class="n">Level</th><th class="n hide">Streak</th><th class="n">Letters</th><th>Latest homework</th><th class="n">Writing to grade</th></tr></thead><tbody>
-    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td class="n">${learnedCount(s)} / 56</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="muted">No students yet. Share the class code and the link.</td></tr>'}
+    <div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th class="n">Level</th><th class="n hide">Streak</th><th>Letter families</th><th></th><th>Latest homework</th><th class="n">Writing to grade</th></tr></thead><tbody>
+    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td>${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No students yet. Share the class code and the link.</td></tr>'}
     </tbody></table></div>
-    <p class="muted" style="font-size:13px">"Letters" counts forms a student has gotten right several times, spaced over days.</p><div id="wgr"></div></section>`;
+    <div class="legend"><span><span class="fc ti ok" style="display:inline-grid">ሀ</span> learned</span><span><span class="fc ti dn" style="display:inline-grid">ሀ</span> homework done</span><span><span class="fc ti as" style="display:inline-grid">ሀ</span> assigned, not done</span><span><span class="fc ti" style="display:inline-grid">ሀ</span> not assigned yet</span></div>
+    <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Catch up" opens the Assign page with that student and the families they're missing already picked.</p><div id="wgr"></div></section>`;
   gradeBox($('wgr'),subs,false);
+  app.querySelectorAll('[data-catch]').forEach(b=>b.onclick=()=>{const s=STUDS.find(x=>x.uid===b.dataset.catch);assign({fams:behind(s),to:[s.uid],title:'Catch up: '+s.nick})});
   $('cf').onsubmit=async e=>{e.preventDefault();const v=$('cc').value.trim().toUpperCase();if(!/^[A-Z0-9]{3,12}$/.test(v))return say('Use 3–12 letters or numbers');
     try{await setDoc(doc(db,'config','class'),{code:v});say('Class code saved');klass()}catch(err){say('Could not save the code')}};
 }
-async function assign(){
+async function assign(pre){
+  if(pre&&pre.type)pre=null;
   teacherNav('assign');busy();app.style.maxWidth='640px';
   try{await Promise.all([loadStuds(),loadAssign()])}catch(e){}
   app.className='single';
   app.innerHTML=`<section><h1>Assign homework</h1><p class="muted">Pick the letter families to practice. Students see it on their home screen, and quizzes mix in older letters too.</p>
-    <form id="f"><label for="t">Title</label><input id="t" maxlength="60" value="Practice this week's letters" required>
-    <label>Letter families</label><div class="checks">${FAM.map((f,i)=>`<label><input type="checkbox" value="${i}"><span class="ti">${fg(i)}</span></label>`).join('')}</div>
+    <form id="f"><label for="t">Title</label><input id="t" maxlength="60" value="${esc(pre?pre.title:'Practice this week\'s letters')}" required>
+    <label>Letter families</label><div class="checks">${FAM.map((f,i)=>`<label><input type="checkbox" value="${i}" ${pre&&pre.fams.includes(i)?'checked':''}><span class="ti">${fg(i)}</span></label>`).join('')}</div>
     <label>Send to</label><div class="seg" id="who"><button type="button" class="on" data-w="all">Whole class</button><button type="button" data-w="pick">Pick students</button></div>
-    <div id="pickS" hidden><p class="muted" style="margin:0 0 8px;font-size:14px">Great for catching up students who joined late.</p>${STUDS.map(s=>`<label style="display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0"><input type="checkbox" class="stu" value="${esc(s.uid)}" style="width:20px;height:20px;min-height:0">${buddy(s.av,30)}${esc(s.nick)}</label>`).join('')||'<p class="muted">No students have joined yet.</p>'}</div>
+    <div id="pickS" hidden><p class="muted" style="margin:0 0 8px;font-size:14px">Great for catching up students who joined late.</p>${STUDS.map(s=>`<label style="display:flex;align-items:center;gap:10px;font-weight:400;margin:6px 0"><input type="checkbox" class="stu" value="${esc(s.uid)}" ${pre&&pre.to.includes(s.uid)?'checked':''} style="width:20px;height:20px;min-height:0">${buddy(s.av,30)}${esc(s.nick)}</label>`).join('')||'<p class="muted">No students have joined yet.</p>'}</div>
     <label style="display:flex;align-items:center;gap:10px;font-weight:600"><input type="checkbox" id="wrt" checked style="width:22px;height:22px;min-height:0">Include writing questions</label>
     <div id="wrtN"><label for="wn">How many writing questions</label><select id="wn"><option>2</option><option selected>4</option><option>6</option></select></div>
     <label for="d">Due date</label><input id="d" type="date" value="${iso(dnum(2))}" required>
@@ -573,6 +589,7 @@ async function assign(){
     <h3 style="margin-top:28px">Sent so far</h3>${ASSIGN.slice().reverse().map(a=>`<div class="box" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(a.title)}</b><div class="ti" style="font-size:20px">${a.fams.map(fg).join(' ')}</div><div class="muted" style="font-size:13px">${a.to?'To: '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):'Whole class'}${a.write?' · with writing':''} · due ${nice(a.due)}</div></div><button class="cta alt sm" data-del="${esc(a.id)}" aria-label="Delete ${esc(a.title)}">Delete</button></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</section>`;
   $('wrt').onchange=()=>{$('wrtN').hidden=!$('wrt').checked};
   let who='all';
+  if(pre){who='pick';app.querySelectorAll('#who button').forEach(x=>x.classList.toggle('on',x.dataset.w==='pick'));$('pickS').hidden=false}
   app.querySelectorAll('#who button').forEach(b=>b.onclick=()=>{who=b.dataset.w;app.querySelectorAll('#who button').forEach(x=>x.classList.toggle('on',x===b));$('pickS').hidden=who!=='pick'});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}
     try{await deleteDoc(doc(db,'assignments',b.dataset.del));say('Deleted');assign()}catch(e){say('Could not delete')}});
