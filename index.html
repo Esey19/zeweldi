@@ -274,7 +274,7 @@ function setNav(items,on){
   $('thmNav').onclick=()=>{nextTheme();setNav(NAV_ITEMS,NAV_ON)};
 }
 const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['lead','Leaderboard'],['me','Profile']],on)};
-const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['out','Sign out']],on);
+const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['lead','Leaderboard'],['out','Sign out']],on);
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
 /* ---------- Welcome / sign up / sign in ---------- */
@@ -693,16 +693,17 @@ async function applyGrades(){
   if(changed)await saveMe();
 }
 async function leaderboard(){
-  studentNav('lead');busy();
-  await syncBoard();
+  const T=UID===TEACHER_UID;
+  if(T)teacherNav('lead');else studentNav('lead');busy();
+  if(!T)await syncBoard();
   let rows=[];try{rows=(await getDocs(collection(db,'board'))).docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.pts||0)-(a.pts||0)||String(a.nick).localeCompare(b.nick))}
   catch(e){app.className='single';app.innerHTML='<p class="muted">Couldn\'t load the leaderboard. Check your connection.</p>';return}
   app.className='single';app.style.maxWidth='640px';
-  const medal=['🥇','🥈','🥉'];const p=ptsOf(ME);let rank=0,prev=null;
+  const medal=['🥇','🥈','🥉'];const p=T?null:ptsOf(ME);let rank=0,prev=null;
   rows.forEach((r,i)=>{if(r.pts!==prev){rank=i+1;prev=r.pts}r.rank=rank});
   const mine=rows.find(r=>r.uid===UID);
-  app.innerHTML=`<section><h1>Leaderboard</h1><p class="muted">Points from Set quizzes, homework and writing Esey marks right.</p>
-    ${mine?`<div class="box" style="margin:12px 0;border-color:var(--blue)"><b>You're #${mine.rank} of ${rows.length}</b> · ${p.total} points</div>`:''}
+  app.innerHTML=`<section><h1>Leaderboard</h1><p class="muted">${T?'This is what your students see. ':''}Points from Set quizzes, homework and writing Esey marks right.</p>
+    ${!T&&mine?`<div class="box" style="margin:12px 0;border-color:var(--blue)"><b>You're #${mine.rank} of ${rows.length}</b> · ${p.total} points</div>`:''}
     <div class="box" style="padding:6px 12px">${rows.map(r=>`<div class="lrow ${r.uid===UID?'me':''}"><span class="lrk">${r.rank<=3?medal[r.rank-1]:'#'+r.rank}</span>${buddy(r.av||0,36)}<span class="lnm"><b>${esc(r.nick)}${r.uid===UID?' (you)':''}</b><span class="muted">${r.hwN||0} homework · quizzes ${r.q||0} · ${r.w||0} letters written</span></span><b class="lpt">${r.pts||0}</b></div>`).join('')||'<p class="muted">No one on the board yet.</p>'}</div>
     <h3 style="margin-top:22px">How to earn points</h3>
     <div class="box"><p style="margin:0 0 6px"><b>Set quizzes:</b> your best score on each one (up to 100)</p><p style="margin:0 0 6px"><b>Homework:</b> 50 for turning it in, plus your score (up to 150)</p><p style="margin:0"><b>Writing:</b> 10 for every letter Esey marks right</p></div></section>`;
