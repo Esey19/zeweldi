@@ -253,7 +253,11 @@ const app=$('app'),side=$('side'),navs=$('navs'),toast=$('toast');
 let tt;const say=m=>{toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),2400)};
 const busy=(m='Loading…')=>{app.className='single';app.innerHTML=`<p class="muted" style="text-align:center;padding:20vh 0">${esc(m)}</p>`};
 // Leaderboard points: best Set quiz scores + homework (50 for turning in + its score) + 10 per letter Esey marks right
-const ptsOf=s=>{const q=Object.values(s.quiz||{}).reduce((a,v)=>a+(v||0),0);const hw=Object.values(s.done||{});const h=hw.reduce((a,d)=>a+50+(d.score||0),0);const w=(s.wOK||0)*10;return{total:q+h+w,q,h,hwN:hw.length,w:s.wOK||0}};
+// homework: 50 for on time, minus 10 for each day late (never below 0), plus the score
+const toDay=n=>{const t=String(n);return Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6))/864e5};
+const daysLate=(on,due)=>on&&due?Math.max(0,Math.round(toDay(on)-toDay(due))):0;
+const hwBonus=(id,d)=>{const a=ASSIGN.find(x=>x.id===id);return Math.max(0,50-10*daysLate(d.on,a&&a.due))};
+const ptsOf=s=>{const q=Object.values(s.quiz||{}).reduce((a,v)=>a+(v||0),0);const hw=Object.entries(s.done||{});const h=hw.reduce((a,[id,d])=>a+hwBonus(id,d)+(d.score||0),0);const w=(s.wOK||0)*10;return{total:q+h+w,q,h,hwN:hw.length,w:s.wOK||0}};
 const syncBoard=async()=>{if(!ME||!UID||UID===TEACHER_UID)return;const p=ptsOf(ME);try{await setDoc(doc(db,'board',UID),{nick:ME.nick,av:ME.av??0,pts:p.total,q:p.q,hwN:p.hwN,w:p.w,at:Date.now()})}catch(e){}};
 const saveMe=async()=>{try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}syncBoard()};
 const authMsg=e=>({'auth/email-already-in-use':'That nickname is taken','auth/invalid-credential':'Nickname or PIN doesn\'t match','auth/wrong-password':'Nickname or PIN doesn\'t match','auth/user-not-found':'Nickname or PIN doesn\'t match','auth/weak-password':'PIN must be 6 numbers','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection'})[e.code]||'Something went wrong. Try again.';
@@ -706,7 +710,7 @@ async function leaderboard(){
     ${!T&&mine?`<div class="box" style="margin:12px 0;border-color:var(--blue)"><b>You're #${mine.rank} of ${rows.length}</b> · ${p.total} points</div>`:''}
     <div class="box" style="padding:6px 12px">${rows.map(r=>`<div class="lrow ${r.uid===UID?'me':''}"><span class="lrk">${r.rank<=3?medal[r.rank-1]:'#'+r.rank}</span>${buddy(r.av||0,36)}<span class="lnm"><b>${esc(r.nick)}${r.uid===UID?' (you)':''}</b><span class="muted">${r.hwN||0} homework · quizzes ${r.q||0} · ${r.w||0} letters written</span></span><b class="lpt">${r.pts||0}</b></div>`).join('')||'<p class="muted">No one on the board yet.</p>'}</div>
     <h3 style="margin-top:22px">How to earn points</h3>
-    <div class="box"><p style="margin:0 0 6px"><b>Set quizzes:</b> your best score on each one (up to 100)</p><p style="margin:0 0 6px"><b>Homework:</b> 50 for turning it in, plus your score (up to 150)</p><p style="margin:0"><b>Writing:</b> 10 for every letter Esey marks right</p></div></section>`;
+    <div class="box"><p style="margin:0 0 6px"><b>Set quizzes:</b> your best score on each one (up to 100)</p><p style="margin:0 0 6px"><b>Homework:</b> 50 for turning it in on time, minus 10 for every day it's late, plus your score (up to 150)</p><p style="margin:0"><b>Writing:</b> 10 for every letter Esey marks right</p></div></section>`;
 }
 const ROUTES={learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
 
