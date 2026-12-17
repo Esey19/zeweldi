@@ -219,8 +219,9 @@ const emailFor = nick => nick.toLowerCase() + "@" + STUDENT_DOMAIN;
 const VOW=['e','u','i','a','ie','','o'];
 const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x1210,c:'ḥh'},{set:1,base:0x1218,c:'m'},{set:2,base:0x1228,c:'r'},{set:2,base:0x1230,c:'s'},{set:2,base:0x1238,c:'sh'},{set:2,base:0x1240,c:'q'},{set:3,base:0x1250,c:'qh'},{set:3,base:0x1260,c:'b'},{set:3,base:0x1270,c:'t'},{set:3,base:0x1278,c:'ch'}];
 const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Lesson 3',locked:true}];
-// a locked set opens for a student once Esey assigns them homework with any of its letters
-const setOpen=s=>!s.locked||(typeof ME!=='undefined'&&ME&&ASSIGN.filter(forMe).some(a=>a.fams.some(fi=>FAM[fi].set===s.n)));
+// a locked set opens for a student once they pass the quiz for the set before it (80%+),
+// or once Esey assigns them homework with any of its letters
+const setOpen=s=>!s.locked||(typeof ME!=='undefined'&&ME&&(((ME.quiz||{})[s.n-1]||0)>=80||ASSIGN.filter(forMe).some(a=>a.fams.some(fi=>FAM[fi].set===s.n))));
 const PAIRS={0:2,2:0,5:6,6:5,7:8,8:7,10:11,11:10};
 const ORDN=['1st','2nd','3rd','4th','5th','6th','7th'];
 const CARDS=[];
@@ -396,7 +397,7 @@ function learn(){
     html+='<div class="path">';
     st_.filter(x=>x.set===s.n).forEach(x=>{
       const dx=OFF[k++%OFF.length];
-      if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">Unlocks after the next class</span></div>`;return}
+      if(x.type==='lockset'){html+=`<div class="node locked" style="transform:translateX(${dx}px)"><div class="disc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><span class="lab">Pass the Set ${x.set-1} quiz to unlock</span></div>`;return}
       const glyph=x.type==='fam'?fg(x.fi):'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
       const p=x.type==='fam'?famPct(x.fi):((ME.quiz||{})[x.set]||0)/100;
       const lab=x.type==='fam'?`${famName(x.fi)} family`:`Set ${x.set} quiz`;
