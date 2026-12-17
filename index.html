@@ -53,6 +53,8 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
   .nav.on{background:color-mix(in srgb,var(--blue) 9%,transparent)}
 }
 .side[hidden]{display:none}
+#pvbar{position:sticky;top:56px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(4vw,16px);background:light-dark(#fff7e0,#3a2f0b);border-bottom:2px solid var(--gold);font-size:15px}
+#pvbar select{width:auto;min-height:40px;padding:4px 8px}
 </style>
 <div class="shell" id="shell">
 <nav class="side" id="side" aria-label="Main" hidden>
@@ -229,6 +231,8 @@ const buddy=(i,size)=>{const b=BUDDIES[i]||BUDDIES[0];return `<span class="buddy
 
 /* ---------- State ---------- */
 let ME=null, UID=null, ASSIGN=[], SIGNING_UP=false;
+// Student view: the teacher previews the app as one student. Nothing is saved while it's on.
+let PREVIEW=null;const VU=()=>PREVIEW?PREVIEW.uid:UID;
 const dnum=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()};
 const today=()=>dnum(0);
 const iso=n=>{const s=String(n);return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6)};
@@ -259,10 +263,10 @@ const daysLate=(on,due)=>on&&due?Math.max(0,Math.round(toDay(on)-toDay(due))):0;
 const hwBonus=(id,d)=>{const a=ASSIGN.find(x=>x.id===id);return Math.max(0,50-10*daysLate(d.on,a&&a.due))};
 const ptsOf=s=>{const q=Object.values(s.quiz||{}).reduce((a,v)=>a+(v||0),0);const hw=Object.entries(s.done||{});const h=hw.reduce((a,[id,d])=>a+hwBonus(id,d)+(d.score||0),0);const w=(s.wOK||0)*10;return{total:q+h+w,q,h,hwN:hw.length,w:s.wOK||0}};
 const syncBoard=async()=>{if(!ME||!UID||UID===TEACHER_UID)return;const p=ptsOf(ME);try{await setDoc(doc(db,'board',UID),{nick:ME.nick,av:ME.av??0,pts:p.total,q:p.q,hwN:p.hwN,w:p.w,at:Date.now()})}catch(e){}};
-const saveMe=async()=>{try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}syncBoard()};
+const saveMe=async()=>{if(PREVIEW)return;try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}syncBoard()};
 const authMsg=e=>({'auth/email-already-in-use':'That nickname is taken','auth/invalid-credential':'Nickname or PIN doesn\'t match','auth/wrong-password':'Nickname or PIN doesn\'t match','auth/user-not-found':'Nickname or PIN doesn\'t match','auth/weak-password':'PIN must be 6 numbers','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection'})[e.code]||'Something went wrong. Try again.';
 
-const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',write:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',lead:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
+const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',write:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',lead:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',peek:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',exit:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
 const THEMES=['auto','light','dark'],TNAME={auto:'Auto',light:'Light',dark:'Dark'};
 const TICON={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'};
 const getTheme=()=>{try{return localStorage.getItem('zw-theme')||'auto'}catch(e){return 'auto'}};
@@ -277,8 +281,8 @@ function setNav(items,on){
   navs.querySelectorAll('.nav[data-k]').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
   $('thmNav').onclick=()=>{nextTheme();setNav(NAV_ITEMS,NAV_ON)};
 }
-const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['lead','Leaderboard'],['me','Profile']],on)};
-const teacherNav=on=>setNav([['class','Class'],['assign','Assign'],['lead','Leaderboard'],['out','Sign out']],on);
+const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['lead','Leaderboard'],['me','Profile']],on);pvBar()};
+const teacherNav=on=>{setNav([['class','Class'],['assign','Assign'],['peek','Student view'],['lead','Leaderboard'],['out','Sign out']],on);pvBar()};
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
 /* ---------- Welcome / sign up / sign in ---------- */
@@ -367,7 +371,7 @@ function steps(){
 }
 const OFF=[0,56,84,56,0,-56,-84,-56];
 const ring=p=>{const r=46,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--red)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*p} ${C}"/></svg>`};
-const forMe=a=>!a.to||a.to.includes(UID);
+const forMe=a=>!a.to||a.to.includes(VU());
 const openHw=()=>ASSIGN.filter(a=>forMe(a)&&!(ME.done||{})[a.id]);
 async function loadAssign(){try{ASSIGN=(await getDocs(collection(db,'assignments'))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.made||0)-(b.made||0))}catch(e){ASSIGN=[]}}
 function rail(){
@@ -435,7 +439,7 @@ function guide(n){
 async function homework(){
   studentNav('hw');busy();await loadAssign();app.className='';
   const mine=ASSIGN.filter(forMe);
-  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',UID)))).docs.map(d=>d.data())}catch(e){}
+  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',VU())))).docs.map(d=>d.data())}catch(e){}
   const wnote=a=>{const x=subs.filter(y=>y.hwId===a.id).sort((p,q)=>(q.made||0)-(p.made||0))[0];if(!x)return '';
     return x.grades?`<p style="margin:0 0 8px"><span class="pill ok">Writing graded: ${x.grades.filter(Boolean).length} / ${x.grades.length}</span>${x.note?` <span class="muted">Esey: "${esc(x.note)}"</span>`:''}</p>`:'<p style="margin:0 0 8px"><span class="pill">Writing sent · waiting for Esey</span></p>'};
   app.innerHTML=`<section><h1>Homework</h1><p class="muted">Assigned by Esey. Finish it before class.</p>
@@ -447,7 +451,7 @@ async function homework(){
 function doHw(id){const a=ASSIGN.find(x=>x.id===id);if(a)quiz({mode:'hw',hw:a})}
 async function profile(){
   studentNav('me');busy();app.className='';
-  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',UID)))).docs.map(d=>d.data()).sort((p,q)=>(q.made||0)-(p.made||0)).slice(0,6)}catch(e){}
+  let subs=[];try{subs=(await getDocs(query(collection(db,'submissions'),where('uid','==',VU())))).docs.map(d=>d.data()).sort((p,q)=>(q.made||0)-(p.made||0)).slice(0,6)}catch(e){}
   app.className='';
   const s=ME;const sets=SETS.filter(setOpen);
   const weak=CARDS.filter(c=>{const q=st(c.id);return q&&q.box<=1});
@@ -460,9 +464,9 @@ async function profile(){
     ${subs.length?subs.map(x=>`<div class="box" style="margin:8px 0;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.hwTitle||'Quiz')}</b>${x.grades?`<span class="pill ok">${x.grades.filter(Boolean).length} / ${x.grades.length} right</span>`:'<span class="pill">Waiting for Esey</span>'}</div>
       <p class="ti" style="margin:6px 0 0;font-size:20px">${(x.items||[]).map((it,k)=>`<span style="color:${x.grades?(x.grades[k]?'var(--ok)':'var(--red)'):'inherit'}">${esc(it.g)}</span>`).join(' ')}</p>${x.note?`<p style="margin:6px 0 0">Esey: "${esc(x.note)}"</p>`:''}</div>`).join(''):'<p class="muted">Writing from quizzes and homework shows up here after you send it.</p>'}
     <h3 style="margin-top:22px">Change buddy</h3><div class="pick">${BUDDIES.map((b,i)=>`<button data-av="${i}" class="${i===s.av?'on':''}" aria-label="Buddy ${b.n}">${buddy(i,48)}${b.n}</button>`).join('')}</div>
-    <button class="cta alt" id="so" style="margin-top:24px">Sign out</button></section>${rail()}`;
-  app.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{s.av=+b.dataset.av;await saveMe();profile()});
-  $('so').onclick=()=>signOut(auth);bindRail();
+    ${PREVIEW?'':'<button class="cta alt" id="so" style="margin-top:24px">Sign out</button>'}</section>${rail()}`;
+  app.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{if(PREVIEW)return say('Student view: changes aren\'t saved');s.av=+b.dataset.av;await saveMe();profile()});
+  if($('so'))$('so').onclick=()=>signOut(auth);bindRail();
 }
 
 /* ---------- Quiz ---------- */
@@ -549,7 +553,7 @@ function quiz(o){
     if(test&&wItems.length){
       busy('Sending your writing to Esey…');
       const title=o.mode==='hw'?o.hw.title:o.mode==='set'?`Set ${o.set} quiz`:'Review';
-      try{await addDoc(collection(db,'submissions'),{uid:UID,nick:ME.nick,av:ME.av,kind:o.mode,hwId:o.mode==='hw'?o.hw.id:null,hwTitle:title,items:wItems,made:Date.now(),grades:null,note:''});sent=true}
+      if(!PREVIEW)try{await addDoc(collection(db,'submissions'),{uid:UID,nick:ME.nick,av:ME.av,kind:o.mode,hwId:o.mode==='hw'?o.hw.id:null,hwTitle:title,items:wItems,made:Date.now(),grades:null,note:''});sent=true}
       catch(e){say('Could not send your writing. Check your connection.')}
     }
     const asked=test?qs.length-wItems.length:qs.length;
@@ -680,7 +684,7 @@ function gradeBox(el,subs,showAll){
   });
 }
 
-$('home').onclick=()=>{if(!UID)return welcome();if(UID===TEACHER_UID)return klass();learn()};
+$('home').onclick=()=>{if(!UID)return welcome();if(UID===TEACHER_UID&&!PREVIEW)return klass();learn()};
 document.addEventListener('click',e=>{const b=e.target.closest('#thmW');if(!b)return;const t=nextTheme();b.innerHTML=tSvg(t)+TNAME[t]});
 /* Esey's writing grades feed the student's review: ✗ letters come back today, ✓ letters wait longer */
 async function applyGrades(){
@@ -697,22 +701,39 @@ async function applyGrades(){
   if(changed)await saveMe();
 }
 async function leaderboard(){
-  const T=UID===TEACHER_UID;
+  const T=UID===TEACHER_UID&&!PREVIEW;
   if(T)teacherNav('lead');else studentNav('lead');busy();
-  if(!T)await syncBoard();
+  if(!T&&!PREVIEW)await syncBoard();
   let rows=[];try{rows=(await getDocs(collection(db,'board'))).docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.pts||0)-(a.pts||0)||String(a.nick).localeCompare(b.nick))}
   catch(e){app.className='single';app.innerHTML='<p class="muted">Couldn\'t load the leaderboard. Check your connection.</p>';return}
   app.className='single';app.style.maxWidth='640px';
   const medal=['🥇','🥈','🥉'];const p=T?null:ptsOf(ME);let rank=0,prev=null;
   rows.forEach((r,i)=>{if(r.pts!==prev){rank=i+1;prev=r.pts}r.rank=rank});
-  const mine=rows.find(r=>r.uid===UID);
+  const mine=rows.find(r=>r.uid===VU());
   app.innerHTML=`<section><h1>Leaderboard</h1><p class="muted">${T?'This is what your students see. ':''}Points from Set quizzes, homework and writing Esey marks right.</p>
     ${!T&&mine?`<div class="box" style="margin:12px 0;border-color:var(--blue)"><b>You're #${mine.rank} of ${rows.length}</b> · ${p.total} points</div>`:''}
-    <div class="box" style="padding:6px 12px">${rows.map(r=>`<div class="lrow ${r.uid===UID?'me':''}"><span class="lrk">${r.rank<=3?medal[r.rank-1]:'#'+r.rank}</span>${buddy(r.av||0,36)}<span class="lnm"><b>${esc(r.nick)}${r.uid===UID?' (you)':''}</b><span class="muted">${r.hwN||0} homework · quizzes ${r.q||0} · ${r.w||0} letters written</span></span><b class="lpt">${r.pts||0}</b></div>`).join('')||'<p class="muted">No one on the board yet.</p>'}</div>
+    <div class="box" style="padding:6px 12px">${rows.map(r=>`<div class="lrow ${r.uid===VU()?'me':''}"><span class="lrk">${r.rank<=3?medal[r.rank-1]:'#'+r.rank}</span>${buddy(r.av||0,36)}<span class="lnm"><b>${esc(r.nick)}${r.uid===VU()?' (you)':''}</b><span class="muted">${r.hwN||0} homework · quizzes ${r.q||0} · ${r.w||0} letters written</span></span><b class="lpt">${r.pts||0}</b></div>`).join('')||'<p class="muted">No one on the board yet.</p>'}</div>
     <h3 style="margin-top:22px">How to earn points</h3>
     <div class="box"><p style="margin:0 0 6px"><b>Set quizzes:</b> your best score on each one (up to 100)</p><p style="margin:0 0 6px"><b>Homework:</b> 50 for turning it in on time, minus 10 for every day it's late, plus your score (up to 150)</p><p style="margin:0"><b>Writing:</b> 10 for every letter Esey marks right</p></div></section>`;
 }
-const ROUTES={learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
+/* ---------- Teacher: student view ---------- */
+const BLANK=()=>({nick:'New student',av:0,xp:0,cards:{},quiz:{},done:{},streak:0});
+function pvBar(){
+  let b=$('pvbar');
+  if(!PREVIEW){if(b)b.remove();return}
+  const opts=`<option value="">A brand-new student</option>`+STUDS.map(x=>`<option value="${esc(x.uid)}" ${x.uid===PREVIEW.uid?'selected':''}>${esc(x.nick)}</option>`).join('');
+  if(!b){b=document.createElement('div');b.id='pvbar';b.setAttribute('role','status');side.after(b)}
+  b.innerHTML=`<b>Student view</b><span>Seeing the app as</span><select id="pvsel" aria-label="Student to view as">${opts}</select><span class="muted">Nothing here is saved.</span><button class="cta alt sm" id="pvx">Exit</button>`;
+  $('pvsel').onchange=e=>peekAs(e.target.value);$('pvx').onclick=exitPeek;
+}
+function peekAs(uid){
+  const x=STUDS.find(y=>y.uid===uid);
+  PREVIEW={uid:x?x.uid:'__new__'};ME=JSON.parse(JSON.stringify(x||BLANK()));delete ME.uid;
+  learn();
+}
+async function peek(){busy();try{await Promise.all([loadStuds(),loadAssign()])}catch(e){}peekAs(STUDS[0]?STUDS[0].uid:'')}
+function exitPeek(){PREVIEW=null;ME=null;klass()}
+const ROUTES={peek,exit:exitPeek,learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
 
 /* ---------- Start ---------- */
 busy();
