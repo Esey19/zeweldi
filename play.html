@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeweldi quiz · join</title>
+<meta name="description" content="Join your class's live Tigrinya letter quiz with your Zeweldi nickname and the game PIN.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Noto+Sans+Ethiopic:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="live.css">
+<style>
+#app{max-width:640px}
+.box{margin-top:clamp(20px,6vh,60px)}
+.box h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:0 0 12px}
+.box p{opacity:.85;margin:0 0 18px}
+.pinIn{font-size:34px!important;letter-spacing:.2em;text-align:center}
+.status{text-align:center;margin-top:clamp(30px,10vh,90px)}
+.status .em{font-size:72px;line-height:1;margin-bottom:12px}
+.status h2{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 8px}
+.status p{opacity:.85;margin:0}
+.pts{font-size:56px;font-weight:800;color:var(--sun);margin-top:12px}
+.qsmall{background:var(--card);color:var(--ink);border-radius:18px;padding:14px;text-align:center;font-weight:800;font-size:20px;margin:14px 0}
+.qsmall .big{display:block;font-size:64px;line-height:1.1;color:var(--acc)}
+.ans{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ans button{min-height:110px;font-size:26px;justify-content:center;flex-direction:column;gap:8px;text-align:center}
+.ans button .ti{font-size:52px}
+.ans button:active{transform:translateY(3px)}
+.ok{background:var(--ok)}.bad{background:var(--bad)}
+.banner{border-radius:22px;padding:28px 18px;text-align:center}
+.me{margin-top:16px;font-weight:600;opacity:.85;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="top"><span class="brand">Zeweldi <b>quiz</b></span><span class="sp"></span><span class="pill" id="who"></span></div>
+ <main id="view"><p style="margin-top:40px">Loading…</p></main>
+</div>
+<script type="module">
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { auth, db, TEACHER_UID, emailFor, authMsg, esc, eth, COL, SHP, SHAPE_NAME, bigQ } from "./live-common.js";
+
+const $ = id => document.getElementById(id);
+const view = $('view');
+let UID = null, NICK = '', PIN = null, G = null, unG = null, shownAt = 0, drawn = '', myAns = {};
+const shake = () => { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} };
+
+function login(msg = '') {
+  $('who').textContent = '';
+  view.innerHTML = `<section class="box"><h1>Join the quiz</h1><p>Sign in with the same nickname and PIN you use on Zeweldi.</p>
+   <form class="panel" id="f"><label for="nick">Nickname</label><input id="nick" autocomplete="username" autocapitalize="off" required>
+   <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+   <p class="err" id="er">${esc(msg)}</p><button class="go" type="submit">Sign in</button></form></section>`;
+  $('f').onsubmit = async e => { e.preventDefault(); $('er').textContent = ''; try { await signInWithEmailAndPassword(auth, emailFor($('nick').value.trim()), $('pin').value.trim()); } catch (err) { $('er').textContent = authMsg(err); } };
+}
+
+function enterPin(msg = '') {
+  view.innerHTML = `<section class="box"><h1>Hi ${esc(NICK)}!</h1><p>Type the game PIN on the big screen.</p>
+   <form class="panel" id="f"><label for="gp">Game PIN</label><input id="gp" class="pinIn" inputmode="numeric" maxlength="6" autocomplete="off" required>
+   <p class="err" id="er">${esc(msg)}</p><button class="go" type="submit">Join</button></form>
+   <p class="me"><button class="ghost" id="so" type="button">Not ${esc(NICK)}? Sign out</button></p></section>`;
+  $('gp').focus();
+  $('so').onclick = () => signOut(auth);
+  $('f').onsubmit = async e => {
+    e.preventDefault(); const pin = $('gp').value.replace(/\D/g, ''); $('er').textContent = '';
+    try {
+      const g = await getDoc(doc(db, 'games', pin));
+      if (!g.exists() || g.data().state === 'end') return $('er').textContent = 'No game with that PIN. Check the big screen.';
+      await setDoc(doc(db, 'games', pin, 'players', UID), { nick: NICK, joined: Date.now() }, { merge: true });
+      try { sessionStorage.setItem('zq-join', pin); } catch (e) {}
+      attach(pin);
+    } catch (err) { $('er').textContent = String(err.code || '').includes('permission') ? 'The game isn’t set up yet. Tell your teacher.' : 'Couldn’t join. Check your internet.'; }
+  };
+}
+
+function attach(pin) {
+  PIN = pin; unG && unG();
+  unG = onSnapshot(doc(db, 'games', pin), s => { G = s.data(); if (G) draw(); }, () => status('📶', 'Connection lost', 'Refresh the page to rejoin.'));
+}
+
+function status(em, h, p, extra = '') { view.innerHTML = `<section class="status"><div class="em">${em}</div><h2>${h}</h2><p>${p}</p>${extra}</section>`; }
+
+function draw() {
+  const key = G.state + ':' + G.i;
+  if (key === drawn) return; drawn = key;
+  const sc = (G.scores || {})[UID] || 0;
+  if (G.state === 'lobby') return status('✅', 'You’re in!', 'Look for your name on the big screen. The game starts soon.');
+  if (G.state === 'q') {
+    if (myAns[G.i]) return status('⏳', 'Answer locked in', 'Wait for everyone else…');
+    shownAt = Date.now();
+    const { text, opts } = G.q;
+    view.innerHTML = `<div class="qsmall">${bigQ(text)}</div><div class="ans">${opts.map((o, j) => `<button type="button" data-j="${j + 1}" style="background:${COL[j]}" aria-label="${SHAPE_NAME[j]}: ${esc(o)}">${SHP[j]}<span class="${eth(o) ? 'ti' : ''}">${esc(o)}</span></button>`).join('')}</div>`;
+    view.querySelectorAll('[data-j]').forEach(b => b.onclick = () => answer(+b.dataset.j));
+    return;
+  }
+  if (G.state === 'reveal') {
+    const a = myAns[G.i], gain = (G.last || {})[UID] || 0;
+    if (!a) return status('⌛', 'Too slow!', 'Answer faster next time.', `<div class="pts">${sc}</div>`);
+    const ok = a === G.correct;
+    shake();
+    view.innerHTML = `<div class="banner ${ok ? 'ok' : 'bad'}" style="margin-top:30px"><div style="font-size:72px;line-height:1">${ok ? '🎉' : '😬'}</div><h2 style="font-size:36px;margin:8px 0">${ok ? 'Correct!' : 'Not this time'}</h2>
+     <div>${ok ? '+' + gain + ' points' : 'The answer was <b class="' + (eth(G.q.opts[G.correct - 1]) ? 'ti' : '') + '">' + esc(G.q.opts[G.correct - 1]) + '</b>'}</div></div><p class="me">Your score: <b>${sc}</b></p>`;
+    return;
+  }
+  if (G.state === 'board') return status('📊', 'Check the big screen', 'Next question coming up.', `<div class="pts">${sc}</div>`);
+  if (G.state === 'end') {
+    const all = Object.values(G.scores || {}).sort((a, b) => b - a), rank = all.indexOf(sc) + 1;
+    try { sessionStorage.removeItem('zq-join'); } catch (e) {}
+    status(rank === 1 && sc > 0 ? '🏆' : '👏', rank === 1 && sc > 0 ? 'You won!' : `You finished #${rank || '–'}`, 'Great work!', `<div class="pts">${sc}</div><p style="margin-top:20px"><button class="go" id="again" type="button">Join another game</button></p>`);
+    $('again').onclick = () => { unG && unG(); unG = null; drawn = ''; myAns = {}; enterPin(); };
+    return;
+  }
+}
+
+async function answer(c) {
+  if (myAns[G.i] || G.state !== 'q') return;
+  myAns[G.i] = c; shake();
+  const i = G.i, ms = Date.now() - shownAt;
+  status('⏳', 'Answer locked in', 'Wait for everyone else…');
+  try { await updateDoc(doc(db, 'games', PIN, 'players', UID), { ['a' + i]: { c, ms } }); } catch (e) { delete myAns[i]; drawn = ''; draw(); }
+}
+
+onAuthStateChanged(auth, async u => {
+  UID = u ? u.uid : null;
+  if (!u) return login();
+  if (u.uid === TEACHER_UID) NICK = 'Teacher';
+  else { try { const s = await getDoc(doc(db, 'users', u.uid)); NICK = s.exists() && s.data().nick || u.email.split('@')[0]; } catch (e) { NICK = u.email.split('@')[0]; } }
+  $('who').textContent = NICK;
+  let saved = null; try { saved = sessionStorage.getItem('zq-join'); } catch (e) {}
+  if (saved) { try { const g = await getDoc(doc(db, 'games', saved)); if (g.exists() && g.data().state !== 'end') { const me = await getDoc(doc(db, 'games', saved, 'players', UID)); if (me.exists()) { Object.entries(me.data()).forEach(([k, v]) => { if (/^a\d+$/.test(k)) myAns[+k.slice(1)] = v.c; }); return attach(saved); } } } catch (e) {} }
+  enterPin();
+});
+</script>
+</body>
+</html>
