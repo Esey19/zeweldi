@@ -221,13 +221,13 @@ const FAM=[{set:1,base:0x1200,c:'h'},{set:1,base:0x1208,c:'l'},{set:1,base:0x121
   {set:4,base:0x1290,c:'n'},{set:4,base:0x12A0,c:'',v6:'i'},{set:4,base:0x12A8,c:'k'},{set:4,base:0x12B8,c:'kh'},
   {set:5,base:0x12C8,c:'w'},{set:5,base:0x12D0,c:'ʿ',v6:'i'},{set:5,base:0x12D8,c:'z'},{set:5,base:0x12E8,c:'y'},
   {set:6,base:0x12F0,c:'d'},{set:6,base:0x1300,c:'j'},{set:6,base:0x1308,c:'g'},{set:6,base:0x1320,c:"t'"},
-  {set:7,base:0x1328,c:"ch'"},{set:7,base:0x1338,c:"ts'"},{set:7,base:0x1340,c:"ts'"},{set:7,base:0x1348,c:'f'},
-  {set:8,base:0x1268,c:'v'},{set:8,base:0x1298,c:'ny'},{set:8,base:0x12E0,c:'zh'},{set:8,base:0x1350,c:'p'},{set:8,base:0x1330,c:"p'"}];
+  {set:7,base:0x1328,c:"ch'"},{set:7,base:0x1338,c:"ts'"},{set:7,base:0x1348,c:'f'},
+  {set:8,base:0x1268,c:'v'},{set:8,base:0x1298,c:'ny'},{set:8,base:0x12E0,c:'zh'},{set:7,base:0x1350,c:'p'},{set:8,base:0x1330,c:"p'"}];
 const SETS=[{n:1,note:'Lesson 1'},{n:2,note:'Lesson 2'},{n:3,note:'Lesson 3',locked:true},{n:4,note:'Lesson 4',locked:true},{n:5,note:'Lesson 5',locked:true},{n:6,note:'Lesson 6',locked:true},{n:7,note:'Lesson 7',locked:true},{n:8,note:'Lesson 8 · rare letters',locked:true}];
 // a locked set opens for a student once they pass the quiz for the set before it (80%+),
 // or once Esey assigns them homework with any of its letters
 const setOpen=s=>!s.locked||(typeof ME!=='undefined'&&ME&&(((ME.quiz||{})[s.n-1]||0)>=80||ASSIGN.filter(forMe).some(a=>a.fams.some(fi=>FAM[fi].set===s.n))));
-const PAIRS={0:2,2:0,5:6,6:5,7:8,8:7,10:11,11:10,13:17,17:13,14:15,15:14,20:21,21:20,23:10,24:11,28:9,29:12,30:18,31:32,32:31};
+const PAIRS={0:2,2:0,5:6,6:5,7:8,8:7,10:11,11:10,13:17,17:13,14:15,15:14,20:21,21:20,23:10,24:11,27:9,28:12,29:18,30:31,31:30};
 const ORDN=['1st','2nd','3rd','4th','5th','6th','7th'];
 const CARDS=[];
 FAM.forEach((f,fi)=>{for(let k=0;k<7;k++)CARDS.push({id:f.base+k,g:String.fromCodePoint(f.base+k),r:f.c+(k===5&&f.v6!==undefined?f.v6:VOW[k]),fam:fi,ord:k,set:f.set})});
@@ -438,7 +438,7 @@ function family(fi){
 function guide(n){
   app.innerHTML=`<section><button class="cta alt sm" id="bk">← Path</button><h1 style="margin-top:16px">Set ${n} guide</h1>
     <div class="box"><h3>How the 7 forms work</h3><p style="margin:0">Each letter family has 7 shapes, one per vowel sound. The base shape stays the same and small marks change: a stroke on the right, a foot at the bottom, a longer leg, a little ring. Learn the pattern once and every new family gets faster.</p></div>
-    <div class="box" style="margin-top:12px"><h3>Watch out for look-alikes</h3><p style="margin:0" class="ti">${n===8?'ቨ (ve) is በ with a line at the bottom, ኘ (nye) is ነ with a line on top, and ዠ (zhe) is ዘ with a line on top. ፐ (pe) is p and ጰ (p’e) is a popped p. These are rare, mostly in names and borrowed words.':n===7?'ቸ (che) and ጨ (ch’e): ጨ is a popped ch. ጸ and ፀ make the same popped ts sound, so ጸሓይ and ፀሓይ (sun) are the same word.':n===6?'ደ (de) and ጀ (je): ጀ is ደ with a line on top. ተ (te) and ጠ (t’e): ጠ is a popped t.':n===5?'አ (e) and ዐ (ʿe) sound close. ዐ is the throaty one, said deep in the throat.':n===4?'ከ (ke) and ኸ (khe): ኸ is ከ with a line across the top, same trick as ቀ and ቐ. አ has no consonant: it just carries the vowel, so ኣ is a.':n===3?'ቀ (qe) and ቐ (qhe): ቐ is ቀ with a line across. ተ (te) and ቸ (che): ቸ is ተ with a line on top, same trick as ሰ and ሸ.':n===1?'ሀ (he) and ሐ (ḥhe) look different but sound close. ሐ is the throaty h.':'ሰ (s) and ሸ (sh): ሸ is ሰ with a line on top.'}</p></div>
+    <div class="box" style="margin-top:12px"><h3>Watch out for look-alikes</h3><p style="margin:0" class="ti">${n===8?'ቨ (ve) is በ with a line at the bottom, ኘ (nye) is ነ with a line on top, and ዠ (zhe) is ዘ with a line on top. ጰ (p’e) is a popped ፐ (pe), which you learned in Set 7. These are rare, mostly in names and borrowed words.':n===7?'ቸ (che) and ጨ (ch’e): ጨ is a popped ch. ጸ (ts’e) is a popped ts, like in ጸባ (milk). ፈ (fe) is f and ፐ (pe) is p.':n===6?'ደ (de) and ጀ (je): ጀ is ደ with a line on top. ተ (te) and ጠ (t’e): ጠ is a popped t.':n===5?'አ (e) and ዐ (ʿe) sound close. ዐ is the throaty one, said deep in the throat.':n===4?'ከ (ke) and ኸ (khe): ኸ is ከ with a line across the top, same trick as ቀ and ቐ. አ has no consonant: it just carries the vowel, so ኣ is a.':n===3?'ቀ (qe) and ቐ (qhe): ቐ is ቀ with a line across. ተ (te) and ቸ (che): ቸ is ተ with a line on top, same trick as ሰ and ሸ.':n===1?'ሀ (he) and ሐ (ḥhe) look different but sound close. ሐ is the throaty h.':'ሰ (s) and ሸ (sh): ሸ is ሰ with a line on top.'}</p></div>
     <p class="muted" style="font-size:13px">Guide text is a draft. Esey will check and rewrite it in his own words.</p></section>${rail()}`;
   $('bk').onclick=learn;bindRail();
 }
