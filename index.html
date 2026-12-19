@@ -53,9 +53,12 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
   .nav.on{background:color-mix(in srgb,var(--blue) 9%,transparent)}
 }
 @media (max-width:480px){
-  .nav{flex:1 1 0;min-width:0;padding:4px 0;font-size:10px}
+  .nav{flex:1 1 0;min-width:0;padding:4px 0;font-size:10px;white-space:normal;text-align:center;line-height:1.15;letter-spacing:-.02em}
+  #thmNav{flex:0 0 30px;font-size:0;gap:0}
   #home{display:none}
 }
+.nav .sm{display:none}
+@media (max-width:480px){.nav .lg{display:none}.nav .sm{display:inline}}
 .side[hidden]{display:none}
 #pvbar{position:sticky;top:56px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(4vw,16px);background:light-dark(#fff7e0,#3a2f0b);border-bottom:2px solid var(--gold);font-size:15px}
 #pvbar select{width:auto;min-height:40px;padding:4px 8px}
@@ -291,8 +294,8 @@ function setNav(items,on){
   navs.querySelectorAll('.nav[data-k]').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
   $('thmNav').onclick=()=>{nextTheme();setNav(NAV_ITEMS,NAV_ON)};
 }
-const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['live','Live'],['lead','Leaderboard'],['me','Profile']],on);pvBar()};
-const teacherNav=on=>{setNav([['class','Class'],['assign','Assign'],['live','Live'],['peek','Preview'],['lead','Leaderboard'],['out','Sign out']],on);pvBar()};
+const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['live','<span class="ti">ሕቶን መልስን</span>'],['lead','<span class="lg">Leaderboard</span><span class="sm">Ranks</span>'],['me','Profile']],on);pvBar()};
+const teacherNav=on=>{setNav([['class','Class'],['assign','Assign'],['live','<span class="ti">ሕቶን መልስን</span>'],['peek','Preview'],['lead','<span class="lg">Leaderboard</span><span class="sm">Ranks</span>'],['out','Sign out']],on);pvBar()};
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
 /* ---------- Welcome / sign up / sign in ---------- */
@@ -752,7 +755,7 @@ function peekAs(uid){
 }
 async function peek(){busy();try{await Promise.all([loadStuds(),loadAssign()])}catch(e){}peekAs(STUDS[0]?STUDS[0].uid:'')}
 function exitPeek(){PREVIEW=null;ME=null;klass()}
-const goLive=()=>{if(PREVIEW)return say('Student view: Zeweldi Live opens on the student\'s own phone');location.href=UID===TEACHER_UID?'quiz.html':'play.html'};
+const goLive=()=>{if(PREVIEW)return say('Student view: ሕቶን መልስን opens on the student\'s own phone');location.href=UID===TEACHER_UID?'quiz.html':'play.html'};
 const ROUTES={live:goLive,peek,exit:exitPeek,learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
 
 /* ---------- Start ---------- */
