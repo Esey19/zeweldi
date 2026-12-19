@@ -57,42 +57,36 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
   #thmNav{flex:0 0 30px;font-size:0;gap:0}
   #home{display:none}
 }
-/* Tab bar: each icon does its own little thing on hover or tap; labels bubble up */
+/* Tab bar: one calm style for every tab (soft blue glow + tiny lift); only the bolt and trophy get a special moment */
 .nav{position:relative;transition:color .2s,background .2s,transform .15s}
-.nav svg{transition:color .25s,fill .25s,filter .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
-.nav .nl{display:inline-block;transition:transform .3s cubic-bezier(.34,1.56,.64,1),text-shadow .3s}
-.nav:active{transform:scale(.93)}
+.nav svg{transition:color .25s,fill .25s,filter .25s,transform .25s ease}
+.nav .nl{display:inline-block;transition:transform .25s ease,text-shadow .25s}
+.nav:active{transform:scale(.95)}
 @media (hover:hover){
   .nav:hover{color:var(--ink);background:color-mix(in srgb,var(--blue) 8%,transparent)}
-  .nav:hover .nl{transform:translateY(-2px) scale(1.07);text-shadow:0 0 12px color-mix(in srgb,var(--blue) 55%,transparent)}
+  .nav:hover svg{transform:translateY(-1px);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--blue) 60%,transparent))}
+  .nav:hover .nl{transform:translateY(-1px)}
 }
 @keyframes zw-buzz{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-1px,1px) rotate(-10deg)}40%{transform:translate(1px,-1px) rotate(9deg)}60%{transform:translate(-1px,0) rotate(-6deg)}80%{transform:translate(1px,1px) rotate(6deg)}}
 @keyframes zw-zap{0%,100%{filter:drop-shadow(0 0 0 transparent)}30%{filter:drop-shadow(0 0 7px #ffcc33) drop-shadow(0 0 2px #fff6c2)}55%{filter:drop-shadow(0 0 2px #ffcc33)}75%{filter:drop-shadow(0 0 9px #ffcc33) drop-shadow(0 0 3px #fff6c2)}}
-@keyframes zw-hop{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-5px) rotate(-8deg)}70%{transform:translateY(0) rotate(5deg)}}
-@keyframes zw-blink{0%,100%{transform:scaleY(1)}45%,55%{transform:scaleY(.1)}}
-@keyframes zw-spin{to{transform:rotate(360deg)}}
-@keyframes zw-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 @keyframes zw-spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
-/* moon / sun: glows blue */
-#thmNav:is(:hover,.pop) svg{color:#5b8cff;filter:drop-shadow(0 0 6px #5b8cff);transform:rotate(-18deg) scale(1.12)}
-/* ሕቶን መልስን bolt: turns gold, buzzes and throws sparks */
+/* ሕቶን መልስን bolt: gold, buzzes and sparks */
 .nav[data-k="live"]:is(:hover,.pop) svg{color:#f5b301;fill:#ffcc33;animation:zw-buzz .3s linear infinite,zw-zap .7s ease-in-out infinite}
 .nav[data-k="live"]::after{content:"";position:absolute;left:25px;top:50%;width:34px;height:34px;border-radius:50%;pointer-events:none;opacity:0;
   background:radial-gradient(circle,#ffcc33 0 2px,transparent 3px) 0 0/12px 12px,radial-gradient(circle,#fff3a6 0 1.5px,transparent 2.5px) 6px 6px/12px 12px}
 .nav[data-k="live"].pop::after{animation:zw-spark .45s ease-out 2}
 @media(max-width:640px){.nav[data-k="live"]::after{left:50%;top:15px}}
 @media (hover:hover){.nav[data-k="live"]:hover::after{animation:zw-spark .6s ease-out infinite}}
-/* trophy: goes gold and hops */
-.nav[data-k="lead"]:is(:hover,.pop) svg{color:#f5b301;fill:#ffcc33;filter:drop-shadow(0 0 6px rgba(245,179,1,.7));animation:zw-hop .55s ease}
-/* preview eye: blinks and glows */
-.nav[data-k="peek"]:is(:hover,.pop) svg{color:#5b8cff;filter:drop-shadow(0 0 6px #5b8cff);animation:zw-blink .5s ease}
-/* the rest: small playful moves */
-.nav[data-k="class"]:is(:hover,.pop) svg,.nav[data-k="learn"]:is(:hover,.pop) svg,.nav[data-k="me"]:is(:hover,.pop) svg{animation:zw-hop .5s ease}
-.nav[data-k="assign"]:is(:hover,.pop) svg{transform:rotate(90deg) scale(1.15)}
-.nav[data-k="review"]:is(:hover,.pop) svg{animation:zw-spin .6s ease}
-.nav[data-k="hw"]:is(:hover,.pop) svg{animation:zw-wiggle .45s ease}
-.nav[data-k="out"]:is(:hover,.pop) svg{transform:translateX(4px)}
-@media (prefers-reduced-motion:reduce){.nav svg,.nav .nl{animation:none!important;transition:none!important}.nav::after{display:none}}
+/* trophy: turns gold */
+.nav[data-k="lead"]:is(:hover,.pop) svg{color:#f5b301;fill:#ffcc33;filter:drop-shadow(0 0 6px rgba(245,179,1,.7))}
+/* Logo: the book opens once when the page loads; the ዘ glows gold on hover */
+@keyframes zw-open{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes zw-fade{from{opacity:0}to{opacity:1}}
+#home .pgL,#home .pgR{transform-box:view-box;transform-origin:60px 60px;animation:zw-open .7s cubic-bezier(.22,1,.36,1) .15s both}
+#home .lns,#home .zg{animation:zw-fade .4s ease .75s both}
+#home .zg{transition:fill .3s,filter .3s}
+#home:hover .zg,#home:focus-visible .zg{fill:#f5b301;filter:drop-shadow(0 0 4px #ffcc33)}
+@media (prefers-reduced-motion:reduce){.nav svg,.nav .nl,#home *{animation:none!important;transition:none!important}.nav::after{display:none}}
 .nav .sm{display:none}
 @media (max-width:480px){.nav .lg{display:none}.nav .sm{display:inline}}
 .side[hidden]{display:none}
@@ -101,7 +95,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
 </style>
 <div class="shell" id="shell">
 <nav class="side" id="side" aria-label="Main" hidden>
-  <button class="brand" id="home" aria-label="Zeweldi home"><svg viewBox="0 0 120 120" width="42" height="42" aria-hidden="true"><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg><b>Zeweldi</b></button>
+  <button class="brand" id="home" aria-label="Zeweldi home"><svg viewBox="0 0 120 120" width="42" height="42" aria-hidden="true"><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path class="pgL" d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path class="pgR" d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path class="lns" d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text class="zg" x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg><b>Zeweldi</b></button>
   <div id="navs"></div>
   <p class="foot">Learn to read Tigrinya.</p>
 </nav>
