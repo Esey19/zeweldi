@@ -85,7 +85,11 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
 #home .pgL,#home .pgR{transform-box:view-box;transform-origin:60px 60px;animation:zw-open .7s cubic-bezier(.22,1,.36,1) .15s both}
 #home .lns,#home .zg{animation:zw-fade .4s ease .75s both}
 #home .zg{transition:fill .3s,filter .3s}
-#home:hover .zg,#home:focus-visible .zg{fill:#f5b301;filter:drop-shadow(0 0 4px #ffcc33)}
+#home svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1),filter .35s}
+#home b{transition:text-shadow .3s}
+#home:hover svg,#home:focus-visible svg{transform:translateY(-2px) rotate(-6deg) scale(1.08);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+#home:hover .zg,#home:focus-visible .zg{fill:#f5b301;filter:drop-shadow(0 0 6px #ffcc33) drop-shadow(0 0 2px #ffe680)}
+#home:hover b,#home:focus-visible b{text-shadow:0 0 14px color-mix(in srgb,var(--blue) 55%,transparent)}
 @media (prefers-reduced-motion:reduce){.nav svg,.nav .nl,#home *{animation:none!important;transition:none!important}.nav::after{display:none}}
 .nav .sm{display:none}
 @media (max-width:480px){.nav .lg{display:none}.nav .sm{display:inline}}
