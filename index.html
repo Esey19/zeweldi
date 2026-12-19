@@ -52,6 +52,10 @@ h1{font-size:28px;line-height:1.15;margin:0 0 6px}
   .nav{flex-direction:column;gap:2px;font-size:11px;padding:4px 6px;min-height:52px;border-width:0}
   .nav.on{background:color-mix(in srgb,var(--blue) 9%,transparent)}
 }
+@media (max-width:480px){
+  .nav{flex:1 1 0;min-width:0;padding:4px 0;font-size:10px}
+  #home{display:none}
+}
 .side[hidden]{display:none}
 #pvbar{position:sticky;top:56px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px max(4vw,16px);background:light-dark(#fff7e0,#3a2f0b);border-bottom:2px solid var(--gold);font-size:15px}
 #pvbar select{width:auto;min-height:40px;padding:4px 8px}
@@ -272,7 +276,7 @@ const syncBoard=async()=>{if(!ME||!UID||UID===TEACHER_UID)return;const p=ptsOf(M
 const saveMe=async()=>{if(PREVIEW)return;try{await setDoc(doc(db,'users',UID),ME,{merge:true})}catch(e){say('Could not save. Check your connection.')}syncBoard()};
 const authMsg=e=>({'auth/email-already-in-use':'That nickname is taken','auth/invalid-credential':'Nickname or PIN doesn\'t match','auth/wrong-password':'Nickname or PIN doesn\'t match','auth/user-not-found':'Nickname or PIN doesn\'t match','auth/weak-password':'PIN must be 6 numbers','auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'No internet connection'})[e.code]||'Something went wrong. Try again.';
 
-const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',write:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',lead:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',peek:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',exit:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
+const ICON={learn:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',review:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',hw:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',class:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 14.5c2.6 0 4.5 1.5 5.5 4.5"/>',assign:'<path d="M12 5v14M5 12h14"/>',write:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',lead:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',live:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',peek:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',exit:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
 const THEMES=['auto','light','dark'],TNAME={auto:'Auto',light:'Light',dark:'Dark'};
 const TICON={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'};
 const getTheme=()=>{try{return localStorage.getItem('zw-theme')||'auto'}catch(e){return 'auto'}};
@@ -287,8 +291,8 @@ function setNav(items,on){
   navs.querySelectorAll('.nav[data-k]').forEach(b=>b.onclick=()=>ROUTES[b.dataset.k]());
   $('thmNav').onclick=()=>{nextTheme();setNav(NAV_ITEMS,NAV_ON)};
 }
-const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['lead','Leaderboard'],['me','Profile']],on);pvBar()};
-const teacherNav=on=>{setNav([['class','Class'],['assign','Assign'],['peek','Student view'],['lead','Leaderboard'],['out','Sign out']],on);pvBar()};
+const studentNav=on=>{app.style.maxWidth='';const n=ME?openHw().length:0;setNav([['learn','Learn'],['review','Review'],['hw','Homework'+(n?` <span class="nbadge">${n}</span>`:'')],['live','Live'],['lead','Leaderboard'],['me','Profile']],on);pvBar()};
+const teacherNav=on=>{setNav([['class','Class'],['assign','Assign'],['live','Live'],['peek','Preview'],['lead','Leaderboard'],['out','Sign out']],on);pvBar()};
 const BOOK=`<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><ellipse cx="60" cy="108" rx="42" ry="4" fill="#000" opacity=".12"/><path d="M8 32 Q34 26 60 38 Q86 26 112 32 L112 96 Q86 90 60 102 Q34 90 8 96 Z" fill="#d9412b"/><path d="M14 28 Q36 22 58 34 L58 94 Q36 84 14 90 Z" fill="#fff"/><path d="M106 28 Q84 22 62 34 L62 94 Q84 84 106 90 Z" fill="#fff"/><path d="M24 48 Q36 45 50 50 M24 60 Q36 57 50 62 M24 72 Q36 69 50 74" stroke="#c9d3ea" stroke-width="3" fill="none" stroke-linecap="round"/><text x="84" y="74" font-size="34" text-anchor="middle" font-family="Noto Sans Ethiopic" font-weight="700" fill="#1b3a8a">ዘ</text></svg>`;
 
 /* ---------- Welcome / sign up / sign in ---------- */
@@ -580,7 +584,7 @@ function quiz(o){
 }
 
 /* ---------- Teacher ---------- */
-let STUDS=[];
+let STUDS=[],REMOVED=[];
 async function loadStuds(){STUDS=(await getDocs(collection(db,'users'))).docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.xp||0)-(a.xp||0))}
 async function klass(){
   teacherNav('class');busy();app.style.maxWidth='900px';
@@ -590,6 +594,7 @@ async function klass(){
   catch(e){app.innerHTML=`<p class="muted">Couldn't load your class. Make sure the security rules are published and you're signed in as the teacher.</p>`;return}
   let resets=[];try{resets=(await getDocs(collection(db,'resets'))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   try{subs=(await getDocs(collection(db,'submissions'))).docs.map(d=>({id:d.id,...d.data()})).sort((p,q)=>(q.made||0)-(p.made||0))}catch(e){}
+  subs=subs.filter(x=>STUDS.some(s=>s.uid===x.uid));
   const pend=u=>subs.filter(x=>x.uid===u&&!x.grades).length;
   const pctOf=(s,fi)=>{const cs=CARDS.filter(c=>c.fam===fi);return cs.reduce((a,c)=>a+Math.min(((s.cards||{})[c.id]||{box:0}).box,3),0)/(cs.length*3)};
   const covered=[...new Set(ASSIGN.filter(x=>!x.to).flatMap(x=>x.fams))].sort((p,q)=>p-q);
@@ -608,10 +613,11 @@ async function klass(){
     ${!code?'<p class="pill late">Set a class code first. Students can\'t join until you do.</p>':''}
     ${a?`<div class="box hwcard" style="margin:16px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Latest homework: ${esc(a.title)}</b><span class="pill">Due ${nice(a.due)}</span></div><p class="ti" style="font-size:22px;margin:6px 0">${a.fams.map(fg).join(' ')}</p><p style="margin:0;font-weight:600">${turnedIn} of ${targets.length} turned in${a.to?' · sent to '+a.to.map(u=>esc((STUDS.find(s=>s.uid===u)||{}).nick||'?')).join(', '):' · whole class'}</p><div class="meter"><i style="width:${targets.length?100*turnedIn/targets.length:0}%;background:var(--ok)"></i></div></div>`:''}
     <div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th class="n">Level</th><th class="n hide">Streak</th><th>Letter families</th><th></th><th class="n">Review due</th><th>Latest homework</th><th class="n">Writing to grade</th></tr></thead><tbody>
-    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td style="white-space:nowrap"><button class="cta alt sm" data-reset="${esc(s.uid)}" title="Reset ${esc(s.nick)}'s PIN">Reset PIN</button> ${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td class="n">${overdue(s)?`<span class="pill ${overdue(s)>=10?'late':''}">${overdue(s)} letters</span>`:'<span class="pill ok">Caught up</span>'}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No students yet. Share the class code and the link.</td></tr>'}
+    ${STUDS.map(s=>{const d=a?(s.done||{})[a.id]:null;return `<tr><td><span class="me" style="gap:8px">${buddy(s.av,34)}<span>${esc(s.nick)}${s.joined?`<br><span class="muted" style="font-size:12px">joined ${nice(s.joined)}</span>`:''}</span></span></td><td class="n">${level(s.xp)}</td><td class="n hide">${s.streak||0}</td><td><div class="fchips">${FAM.map((f,fi)=>{const k=famState(s,fi);return `<span class="fc ti ${k}" title="${fg(fi)} family: ${stName[k]}">${fg(fi)}</span>`}).join('')}</div></td><td style="white-space:nowrap"><button class="cta alt sm" data-reset="${esc(s.uid)}" title="Reset ${esc(s.nick)}'s PIN">Reset PIN</button> <button class="cta alt sm" data-rm="${esc(s.uid)}" title="Remove ${esc(s.nick)} from the class">Remove</button> ${behind(s).length?`<button class="cta alt sm" data-catch="${esc(s.uid)}" style="white-space:nowrap">Catch up (${behind(s).length})</button>`:''}</td><td class="n">${overdue(s)?`<span class="pill ${overdue(s)>=10?'late':''}">${overdue(s)} letters</span>`:'<span class="pill ok">Caught up</span>'}</td><td>${!a||!forS(a,s)?'—':d?`<span class="pill ok">${d.score}%</span>`:a.due<today()?'<span class="pill late">Missing</span>':'<span class="pill">Not yet</span>'}</td><td class="n">${pend(s.uid)?`<span class="pill late">${pend(s.uid)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No students yet. Share the class code and the link.</td></tr>'}
     </tbody></table></div>
     <div class="legend"><span><span class="fc ti ok" style="display:inline-grid">ሀ</span> learned</span><span><span class="fc ti dn" style="display:inline-grid">ሀ</span> homework done</span><span><span class="fc ti as" style="display:inline-grid">ሀ</span> assigned, not done</span><span><span class="fc ti" style="display:inline-grid">ሀ</span> not assigned yet</span></div>
     <p class="muted" style="font-size:13px">"Learned" means they've gotten most of that family's forms right several times, spaced over days. "Review due" is how many letters are waiting in their automatic review. 10 or more turns red, meaning they're skipping reviews. "Catch up" shows up when a student is missing families you gave the whole class. It opens the Assign page with that student and the families they're missing already picked.</p>${resets.length?`<div class="box" style="margin-top:16px;border-color:var(--gold)"><h3>PIN resets in progress</h3>${resets.map(r=>`<p style="margin:8px 0 0"><b>${esc(r.data&&r.data.nick||r.id)}</b>: in Firebase → Authentication, delete <code>${esc(r.id)}@students.zeweldi.app</code> (if you haven't yet). Then tell them to tap <b>Get started</b> with the same nickname, the class code and a new PIN. Their progress comes back.</p>`).join('')}</div>`:''}
+    ${REMOVED.length?`<div class="box" style="margin-top:16px;border-color:var(--gold)"><h3>Removed students</h3>${REMOVED.map(n=>`<p style="margin:8px 0 0"><b>${esc(n)}</b> is off your class list and leaderboard. To free up the nickname for good, delete <code>${esc(n.toLowerCase())}@students.zeweldi.app</code> in Firebase → Authentication.</p>`).join('')}</div>`:''}
     <div id="wgr"></div></section>`;
   gradeBox($('wgr'),subs,false);
   app.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{
@@ -620,6 +626,12 @@ async function klass(){
     const {uid,...data}=s;
     try{await setDoc(doc(db,'resets',s.nick.toLowerCase()),{data,oldUid:uid,made:Date.now()});await deleteDoc(doc(db,'users',uid));try{await deleteDoc(doc(db,'board',uid))}catch(_){}say('Reset started. One more step below.');klass()}
     catch(e){say('Could not reset. Make sure the latest security rules are published.')}
+  });
+  app.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{
+    const s=STUDS.find(x=>x.uid===b.dataset.rm);
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to remove '+s.nick;return}
+    try{await deleteDoc(doc(db,'users',s.uid));try{await deleteDoc(doc(db,'board',s.uid))}catch(_){}REMOVED.push(s.nick);say(s.nick+' removed');klass()}
+    catch(e){say('Could not remove. Check the security rules.')}
   });
   app.querySelectorAll('[data-catch]').forEach(b=>b.onclick=()=>{const s=STUDS.find(x=>x.uid===b.dataset.catch);assign({fams:behind(s),to:[s.uid],title:'Catch up: '+s.nick})});
   $('cf').onsubmit=async e=>{e.preventDefault();const v=$('cc').value.trim().toUpperCase();if(!/^[A-Z0-9]{3,12}$/.test(v))return say('Use 3–12 letters or numbers');
@@ -740,7 +752,8 @@ function peekAs(uid){
 }
 async function peek(){busy();try{await Promise.all([loadStuds(),loadAssign()])}catch(e){}peekAs(STUDS[0]?STUDS[0].uid:'')}
 function exitPeek(){PREVIEW=null;ME=null;klass()}
-const ROUTES={peek,exit:exitPeek,learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
+const goLive=()=>{if(PREVIEW)return say('Student view: Zeweldi Live opens on the student\'s own phone');location.href=UID===TEACHER_UID?'quiz.html':'play.html'};
+const ROUTES={live:goLive,peek,exit:exitPeek,learn,lead:leaderboard,review:async()=>{busy();await applyGrades();quiz({mode:'review'})},hw:homework,me:profile,class:klass,assign,out:()=>signOut(auth)};
 
 /* ---------- Start ---------- */
 busy();
