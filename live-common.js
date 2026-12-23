@@ -52,3 +52,28 @@ export function freshRound() {
 export const bigQ = q => { const m = q.match(/^(.*?)([\u1200-\u137F]+)(.*)$/); return m ? `${esc(m[1])}<span class="big ti">${esc(m[2])}</span>${esc(m[3])}` : esc(q); };
 
 export const points = (ms, secs) => Math.round(500 + 500 * Math.max(0, 1 - ms / (secs * 1000)));
+
+/* ---------- Writing practice ---------- */
+// Lessons 1–3: ሀ ለ ሐ መ · ረ ሰ ሸ ቀ · ቐ በ ተ ቸ. Sounds use the class spellings (le, lie, l, lo).
+const W_FAMS = [[0x1200,'h'],[0x1208,'l'],[0x1210,'ḥ'],[0x1218,'m'],[0x1228,'r'],[0x1230,'s'],[0x1238,'sh'],[0x1240,'q'],[0x1250,'qh'],[0x1260,'b'],[0x1270,'t'],[0x1278,'ch']];
+// Words spelled only with Lessons 1–3 letters. No meanings on purpose: students work them out.
+export const W_WORDS = [['ሰላም','selam'],['ቤት','bet'],['ባቡር','babur'],['ሰብ','seb'],['ሻሂ','shahi'],['ሓሙስ','ḥamus'],['ሰሉስ','selus'],['ቤተሰብ','beteseb'],['መሬት','meret'],['ባሕሪ','baḥri'],['ሰለስተ','seleste'],['ቆሎ','qolo'],['ሰባት','sebat'],['ተመሃሮ','temeharo']];
+// A writing round: [prompt, answer, seconds, 'w'] — 12 letters (one per family, mixed forms), then 8 words
+export function writeRound(kind = 'both') {
+  const out = [];
+  if (kind !== 'words') shuf(W_FAMS).forEach(([b, c]) => { const k = Math.random() * 7 | 0; out.push([c + VOW[k], String.fromCodePoint(b + k), 40, 'w']); });
+  if (kind !== 'letters') shuf(W_WORDS).slice(0, kind === 'words' ? 12 : 8).forEach(([w, r]) => out.push([r, w, 60, 'w']));
+  return out;
+}
+// A drawing pad (same feel as the app's). w×h in canvas pixels.
+export function makePad(box, w = 280, h = 280) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; box.appendChild(c);
+  const x = c.getContext('2d'); let drawing = false, drawn = false, last = null;
+  const clear = () => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); drawn = false; }; clear();
+  x.lineWidth = 10; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111827';
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * w / r.width, (e.clientY - r.top) * h / r.height]; };
+  c.addEventListener('pointerdown', e => { drawing = true; last = pt(e); c.setPointerCapture(e.pointerId); x.beginPath(); x.arc(last[0], last[1], 5, 0, 7); x.fillStyle = '#111827'; x.fill(); drawn = true; });
+  c.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; drawn = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => c.addEventListener(t, () => { drawing = false; }));
+  return { clear, empty: () => !drawn, data: () => c.toDataURL('image/jpeg', 0.7) };
+}
