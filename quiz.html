@@ -36,6 +36,14 @@
 .tally{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 .tally span{padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.12);font-weight:600}
 .tally .ok{background:var(--ok)}.tally .no{background:rgba(214,60,60,.85)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.wcell{background:rgba(255,255,255,.08);border:4px solid transparent;border-radius:18px;padding:10px;color:#fff;text-align:center}
+.wcell.on{border-color:#5fd39a;background:rgba(46,154,74,.25)}
+.wcell[disabled]{cursor:default;opacity:1}
+.wimg{background:#fff;border-radius:12px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;color:#8a93a6;font-weight:600}
+.wimg.wide{aspect-ratio:7/3}
+.wimg img{width:100%;height:100%;object-fit:contain}
+.wname{font-weight:800;font-size:20px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -46,12 +54,12 @@
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, TEACHER_UID, authMsg, esc, eth, COL, SHP, CLASS_SET, freshRound, bigQ, points } from "./live-common.js";
+import { auth, db, TEACHER_UID, authMsg, esc, eth, COL, SHP, CLASS_SET, freshRound, writeRound, bigQ, points } from "./live-common.js";
 
 const $ = id => document.getElementById(id);
 const view = $('view');
 const JOIN_URL = 'esey19.github.io/zeweldi/play.html';
-let UID = null, PIN = null, G = null, KEY = null, PL = {}, unG = null, unP = null, tick = null, left = 0, mode = 'class', ac = null;
+let MARK = new Set(), UID = null, PIN = null, G = null, KEY = null, PL = {}, unG = null, unP = null, tick = null, left = 0, mode = 'class', ac = null;
 
 function beep(f, d, v = .08) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
 const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .25, .1), i * 130));
@@ -75,6 +83,8 @@ function setup() {
    <p>Start a game and put this screen on the projector. Students open <b>${JOIN_URL}</b> on their phones, sign in with their Zeweldi nickname and PIN, and type the game PIN. Their names show up here before you start.</p>
    <div class="panel"><h3>Questions</h3>
     <div class="row"><button class="opt" data-m="class" aria-pressed="${mode === 'class'}" type="button">Class set (31)</button><button class="opt" data-m="fresh" aria-pressed="${mode === 'fresh'}" type="button">New random round (22)</button></div>
+    <h3>Writing practice: Lessons 1–3</h3>
+    <div class="row"><button class="opt" data-m="wletters" aria-pressed="${mode === 'wletters'}" type="button">Letters (12)</button><button class="opt" data-m="wwords" aria-pressed="${mode === 'wwords'}" type="button">Words (12)</button><button class="opt" data-m="wboth" aria-pressed="${mode === 'wboth'}" type="button">Letters, then words (20)</button></div>
     <button class="go" id="mk" type="button">Open the lobby</button> <button class="opt" id="so" type="button" style="margin-left:8px">Sign out</button>
     <p style="margin:14px 0 0;font-size:15px">No phones today? Use the <a href="quiz-one-screen.html" style="color:inherit;font-weight:700">one-screen version</a>.</p>
    </div></div>
@@ -88,7 +98,7 @@ async function create() {
   $('mk').disabled = true;
   try {
     let pin; for (let k = 0; k < 6; k++) { pin = String(100000 + Math.floor(Math.random() * 900000)); if (!(await getDoc(doc(db, 'games', pin))).exists()) break; }
-    const qs = mode === 'class' ? CLASS_SET : freshRound();
+    const qs = mode === 'class' ? CLASS_SET : mode === 'fresh' ? freshRound() : writeRound(mode.slice(1));
     await setDoc(doc(db, 'games', pin), { host: UID, state: 'lobby', i: -1, n: qs.length, q: null, correct: null, scores: {}, last: {}, made: Date.now() });
     await setDoc(doc(db, 'games', pin, 'secret', 'key'), { qs: JSON.stringify(qs) });
     try { sessionStorage.setItem('zq-pin', pin); } catch (e) {}
@@ -116,7 +126,8 @@ function liveUpdate() {
   if (!G) return;
   if (G.state === 'lobby') return lobbyNames();
   if (G.state === 'q') {
-    const ps = players(), n = ps.filter(p => p['a' + G.i]).length;
+    const ps = players(), n = ps.filter(p => p[(G.q && G.q.w ? 'w' : 'a') + G.i]).length;
+    if (G.q && G.q.w) drawGrid();
     if ($('msg')) $('msg').textContent = `${n} of ${ps.length} answered`;
     if (ps.length && n === ps.length) reveal();
   }
@@ -141,10 +152,12 @@ function lobbyNames() {
 
 /* ---------- questions ---------- */
 async function next(i) {
-  const [q, opts, t] = KEY[i];
-  try { await updateDoc(doc(db, 'games', PIN), { state: 'q', i, q: { text: q, opts, t, at: Date.now() }, correct: null, last: {} }); beep(660, .15); } catch (e) { fail(e); }
+  const [q, opts, t, w] = KEY[i]; MARK = new Set();
+  const qq = w === 'w' ? { text: q, w: true, word: [...opts].length > 1, t, at: Date.now() } : { text: q, opts, t, at: Date.now() };
+  try { await updateDoc(doc(db, 'games', PIN), { state: 'q', i, q: qq, correct: null, last: {} }); beep(660, .15); } catch (e) { fail(e); }
 }
 function question() {
+  if (G.q.w) return writeQ();
   const { text, opts, t } = G.q, revealed = G.state === 'reveal', c = G.correct;
   view.innerHTML = `<section class="qwrap"><div class="qcard">${bigQ(text)}</div>
    <div class="mid"><div class="timer" id="tm"><b id="tn"></b></div><div><div class="msg" id="msg"></div>${revealed ? tally() : ''}</div><span class="sp"></span><button class="go" id="act" type="button"></button></div>
@@ -163,12 +176,45 @@ function question() {
     $('act').focus();
   }
 }
+
+/* ---------- writing rounds ---------- */
+function writeQ() {
+  const { text, t } = G.q, revealed = G.state === 'reveal';
+  view.innerHTML = `<section class="qwrap"><div class="qcard">${revealed ? `<span class="big ti">${esc(G.correct)}</span><span style="font-size:.6em">${esc(text)}</span>` : `Write this in Tigrinya<span class="big" style="font-family:Lexend,sans-serif">${esc(text)}</span>`}</div>
+   <div class="mid"><div class="timer" id="tm"><b id="tn"></b></div><div class="msg" id="msg"></div><span class="sp"></span><button class="go" id="act" type="button"></button></div>
+   <div class="wgrid" id="wg"></div></section>`;
+  if (!revealed) {
+    left = Math.max(0, Math.ceil(t - (Date.now() - G.q.at) / 1000));
+    const tk = () => { $('tn').textContent = left; $('tm').style.setProperty('--p', `${left / t * 100}%`); };
+    tk(); liveUpdate();
+    $('act').textContent = 'Show answer'; $('act').onclick = reveal;
+    tick = setInterval(() => { left--; if (left <= 3 && left > 0) beep(880, .08); tk(); if (left <= 0) reveal(); }, 1000);
+  } else {
+    $('tn').textContent = '✓'; $('tm').style.setProperty('--p', '0%');
+    $('msg').textContent = 'Tap each one that’s written right';
+    $('act').textContent = G.i + 1 < G.n ? 'Scores →' : 'Final scores →';
+    $('act').onclick = scoreWriting;
+    drawGrid();
+  }
+}
+function drawGrid() {
+  const g = $('wg'); if (!g) return; const revealed = G.state === 'reveal';
+  g.innerHTML = players().map(p => { const img = p['w' + G.i]; return `<button type="button" class="wcell${MARK.has(p.uid) ? ' on' : ''}" data-u="${esc(p.uid)}" ${revealed && img ? '' : 'disabled'}>
+    <div class="wimg${G.q.word ? ' wide' : ''}">${img ? `<img alt="${esc(p.nick)}'s writing" src="${esc(img)}">` : '<span>writing…</span>'}</div><div class="wname">${esc(p.nick)}${MARK.has(p.uid) ? ' ✓' : ''}</div></button>`; }).join('');
+  if (revealed) g.querySelectorAll('.wcell:not([disabled])').forEach(b => b.onclick = () => { const u = b.dataset.u; MARK.has(u) ? MARK.delete(u) : MARK.add(u); beep(MARK.has(u) ? 990 : 440, .1); drawGrid(); });
+}
+async function scoreWriting() {
+  const scores = { ...(G.scores || {}) }, last = {};
+  for (const p of players()) { const g = MARK.has(p.uid) ? 1000 : 0; last[p.uid] = g; scores[p.uid] = (scores[p.uid] || 0) + g; }
+  try { await updateDoc(doc(db, 'games', PIN), { scores, last, state: G.i + 1 < G.n ? 'board' : 'end' }); } catch (e) { fail(e); }
+}
 function tally() {
   return `<div class="tally">${players().map(p => { const a = p['a' + G.i]; const ok = a && a.c === G.correct; return `<span class="${ok ? 'ok' : a ? 'no' : ''}">${esc(p.nick)} ${ok ? '✓' : a ? '✗' : '–'}</span>`; }).join('')}</div>`;
 }
 let revealing = false;
 async function reveal() {
   if (revealing || !G || G.state !== 'q') return; revealing = true; clearInterval(tick);
+  if (G.q.w) { try { await updateDoc(doc(db, 'games', PIN), { state: 'reveal', correct: KEY[G.i][1] }); fanfare(); } catch (e) { fail(e); } revealing = false; return; }
   const i = G.i, [, , t, c] = KEY[i], scores = { ...(G.scores || {}) }, last = {};
   for (const p of players()) { const a = p['a' + i]; const g = a && a.c === c ? points(a.ms, t) : 0; last[p.uid] = g; scores[p.uid] = (scores[p.uid] || 0) + g; }
   try { await updateDoc(doc(db, 'games', PIN), { state: 'reveal', correct: c, scores, last }); fanfare(); } catch (e) { fail(e); }

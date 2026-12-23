@@ -28,6 +28,10 @@
 .ok{background:var(--ok)}.bad{background:var(--bad)}
 .banner{border-radius:22px;padding:28px 18px;text-align:center}
 .me{margin-top:16px;font-weight:600;opacity:.85;text-align:center}
+.wpad{position:relative;width:min(320px,86vw);aspect-ratio:1;margin:8px auto 12px;border-radius:18px;background:#fff;touch-action:none;overflow:hidden}
+.wpad.wide{width:100%;aspect-ratio:7/3}
+.wpad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.padbar{display:flex;gap:12px;justify-content:center}
 </style>
 </head>
 <body>
@@ -38,11 +42,11 @@
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, TEACHER_UID, emailFor, authMsg, esc, eth, COL, SHP, SHAPE_NAME, bigQ } from "./live-common.js";
+import { auth, db, TEACHER_UID, emailFor, authMsg, esc, eth, COL, SHP, SHAPE_NAME, bigQ, makePad } from "./live-common.js";
 
 const $ = id => document.getElementById(id);
 const view = $('view');
-let UID = null, NICK = '', PIN = null, G = null, unG = null, shownAt = 0, drawn = '', myAns = {};
+let myDraw = {}, UID = null, NICK = '', PIN = null, G = null, unG = null, shownAt = 0, drawn = '', myAns = {};
 const shake = () => { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} };
 
 function login(msg = '') {
@@ -86,14 +90,16 @@ function draw() {
   const sc = (G.scores || {})[UID] || 0;
   if (G.state === 'lobby') return status('✅', 'You’re in!', 'Look for your name on the big screen. The game starts soon.');
   if (G.state === 'q') {
-    if (myAns[G.i]) return status('⏳', 'Answer locked in', 'Wait for everyone else…');
+    if (myAns[G.i]) return status('⏳', G.q.w ? 'Sent!' : 'Answer locked in', G.q.w ? 'Look for yours on the big screen.' : 'Wait for everyone else…');
     shownAt = Date.now();
+    if (G.q.w) return writePad();
     const { text, opts } = G.q;
     view.innerHTML = `<div class="qsmall">${bigQ(text)}</div><div class="ans">${opts.map((o, j) => `<button type="button" data-j="${j + 1}" style="background:${COL[j]}" aria-label="${SHAPE_NAME[j]}: ${esc(o)}">${SHP[j]}<span class="${eth(o) ? 'ti' : ''}">${esc(o)}</span></button>`).join('')}</div>`;
     view.querySelectorAll('[data-j]').forEach(b => b.onclick = () => answer(+b.dataset.j));
     return;
   }
   if (G.state === 'reveal') {
+    if (G.q.w) return status('👀', 'Check your writing', 'The answer is on the big screen. Did yours match?', `<div class="ti" style="font-size:${G.q.word ? 64 : 120}px;font-weight:800;line-height:1.1;margin-top:12px;color:var(--sun)">${esc(G.correct)}</div>${myDraw[G.i] ? `<img alt="Your writing" src="${myDraw[G.i]}" style="width:min(320px,90%);margin-top:14px;border-radius:14px">` : '<p style="margin-top:12px">You didn’t send one this time.</p>'}`);
     const a = myAns[G.i], gain = (G.last || {})[UID] || 0;
     if (!a) return status('⌛', 'Too slow!', 'Answer faster next time.', `<div class="pts">${sc}</div>`);
     const ok = a === G.correct;
@@ -110,6 +116,23 @@ function draw() {
     $('again').onclick = () => { unG && unG(); unG = null; drawn = ''; myAns = {}; enterPin(); };
     return;
   }
+}
+
+
+function writePad() {
+  const word = G.q.word, i = G.i;
+  view.innerHTML = `<div class="qsmall">Write this in Tigrinya<span class="big" style="font-family:Lexend,sans-serif;font-size:48px">${esc(G.q.text)}</span></div>
+   <div class="wpad${word ? ' wide' : ''}" id="pad"></div>
+   <div class="padbar"><button class="ghost" id="clr" type="button">Clear</button><button class="go" id="send" type="button">Send</button></div>`;
+  const pad = word ? makePad($('pad'), 560, 240) : makePad($('pad'), 280, 280);
+  $('clr').onclick = () => pad.clear();
+  $('send').onclick = async () => {
+    if (pad.empty()) return shake();
+    if (G.i !== i || G.state !== 'q') return;
+    const data = pad.data(); myAns[i] = 1; myDraw[i] = data; shake();
+    status('⏳', 'Sent!', 'Look for yours on the big screen.');
+    try { await updateDoc(doc(db, 'games', PIN, 'players', UID), { ['w' + i]: data }); } catch (e) { delete myAns[i]; drawn = ''; draw(); }
+  };
 }
 
 async function answer(c) {
