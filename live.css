@@ -40,3 +40,15 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-of
 .center{text-align:center}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 @media(max-width:560px){.bar .nm{width:6em}}
+
+/* weekly lessons */
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.lrow .ln{flex:1 1 160px;font-weight:600}
+.opt.rm{padding:8px 12px}
+.hint{font-size:14px;opacity:.8;margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-size:26px;padding:4px 12px;border-radius:10px;background:rgba(127,127,127,.15)}
+.wtab{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:center}
+.wtab .ti{font-size:24px}
+.wtab input{font-size:16px;padding:8px 10px}
+@media(max-width:560px){.wtab{grid-template-columns:auto 1fr auto}.wtab input[data-mn]{grid-column:2}}

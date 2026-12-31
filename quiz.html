@@ -54,11 +54,12 @@
 <script type="module">
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { auth, db, TEACHER_UID, authMsg, esc, eth, COL, SHP, CLASS_SET, freshRound, writeRound, bigQ, points } from "./live-common.js";
+import { auth, db, TEACHER_UID, authMsg, esc, eth, COL, SHP, CLASS_SET, freshRound, writeRound, bigQ, points, readPptx, parseLesson, lessonQuiz, lessonWrite } from "./live-common.js";
 
 const $ = id => document.getElementById(id);
 const view = $('view');
 const JOIN_URL = 'esey19.github.io/zeweldi/play.html';
+let LIB = [], LIB_LOCAL = false, DRAFT = null;
 let MARK = new Set(), UID = null, PIN = null, G = null, KEY = null, PL = {}, unG = null, unP = null, tick = null, left = 0, mode = 'class', ac = null;
 
 function beep(f, d, v = .08) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d); o.stop(ac.currentTime + d); } catch (e) {} }
@@ -83,6 +84,10 @@ function setup() {
    <p>Start a game and put this screen on the projector. Students open <b>${JOIN_URL}</b> on their phones, sign in with their Zeweldi nickname and PIN, and type the game PIN. Their names show up here before you start.</p>
    <div class="panel"><h3>Questions</h3>
     <div class="row"><button class="opt" data-m="class" aria-pressed="${mode === 'class'}" type="button">Class set (31)</button><button class="opt" data-m="fresh" aria-pressed="${mode === 'fresh'}" type="button">New random round (22)</button></div>
+    <h3>Weekly lessons</h3>
+    ${LIB.length ? LIB.map(l => `<div class="lrow"><span class="ln">${esc(l.title)}</span><button class="opt" data-m="lib:${l.id}:quiz" aria-pressed="${mode === `lib:${l.id}:quiz`}" type="button">Quiz</button><button class="opt" data-m="lib:${l.id}:write" aria-pressed="${mode === `lib:${l.id}:write`}" type="button">Writing</button><button class="opt rm" data-del="${l.id}" type="button" aria-label="Delete ${esc(l.title)}">✕</button></div>`).join('') : '<p class="hint">No lessons yet. Upload this week\'s slides and the quiz builds itself.</p>'}
+    <label class="opt up" style="display:inline-flex;align-items:center;gap:8px;margin:6px 0 16px;cursor:pointer;font-weight:600">＋ Upload lesson slides (.pptx)<input type="file" id="ppt" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label>
+    ${LIB_LOCAL ? '<p class="hint">Saved on this computer only (the site wouldn\'t let me save it online).</p>' : ''}
     <h3>Writing practice: Lessons 1–3</h3>
     <div class="row"><button class="opt" data-m="wletters" aria-pressed="${mode === 'wletters'}" type="button">Letters (12)</button><button class="opt" data-m="wwords" aria-pressed="${mode === 'wwords'}" type="button">Words (12)</button><button class="opt" data-m="wboth" aria-pressed="${mode === 'wboth'}" type="button">Letters, then words (20)</button></div>
     <button class="go" id="mk" type="button">Open the lobby</button> <button class="opt" id="so" type="button" style="margin-left:8px">Sign out</button>
@@ -90,15 +95,51 @@ function setup() {
    </div></div>
    <div class="wall" aria-hidden="true">${wall.map((g, i) => `<span class="ti" style="background:${COL[i % 4]};animation-delay:${i * 40}ms">${g}</span>`).join('')}</div></section>`;
   view.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; setup(); });
+  view.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete?'; return; } LIB = LIB.filter(l => l.id !== b.dataset.del); if (mode.includes(b.dataset.del)) mode = 'class'; await saveLib(); setup(); });
+  $('ppt').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const slides = await readPptx(f); DRAFT = parseLesson(slides, f.name.replace(/\.pptx$/i, '')); DRAFT.id = 'L' + Date.now(); DRAFT.review = true; if (!DRAFT.fams.length) throw new Error('none'); review(); } catch (err) { console.error(err); alertBox('I couldn\'t find any lesson letters in that file. Make sure it\'s the lesson .pptx with the read-along table.'); } };
   $('so').onclick = () => signOut(auth);
   $('mk').onclick = create;
+}
+
+/* ---------- weekly lessons: review what the slides gave us, then save ---------- */
+const alertBox = m => { const p = document.createElement('p'); p.className = 'err'; p.style.color = '#ffb3a6'; p.textContent = m; view.prepend(p); };
+async function loadLib() {
+  try { const s = await getDoc(doc(db, 'config', 'quizlib')); LIB = s.exists() ? JSON.parse(s.data().items || '[]') : []; LIB_LOCAL = false; }
+  catch (e) { try { LIB = JSON.parse(localStorage.getItem('zq-lib') || '[]'); } catch (_) { LIB = []; } LIB_LOCAL = true; }
+}
+async function saveLib() {
+  try { localStorage.setItem('zq-lib', JSON.stringify(LIB)); } catch (_) {}
+  try { await setDoc(doc(db, 'config', 'quizlib'), { items: JSON.stringify(LIB) }); LIB_LOCAL = false; } catch (e) { LIB_LOCAL = true; }
+}
+function review() {
+  const d = DRAFT, letters = d.fams.map(f => String.fromCodePoint(f));
+  const q = lessonQuiz(d, d.review), w = lessonWrite(d);
+  view.innerHTML = `<section class="hero" style="grid-template-columns:1fr"><div class="panel">
+   <h3>Check this week's quiz before you save it</h3>
+   <label for="ttl">Name</label><input id="ttl" value="${esc(d.title)}">
+   <p style="margin:14px 0 6px;font-weight:600">New letters found</p>
+   <div class="chips">${letters.map(g => `<span class="ti">${g}</span>`).join('')}</div>
+   ${d.pairs.length ? `<p style="margin:14px 0 6px;font-weight:600">Look-alike pairs</p><div class="chips">${d.pairs.map(p => `<span class="ti">${p.join(' / ')}</span>`).join('')}</div>` : ''}
+   <p style="margin:14px 0 4px;font-weight:600">Words</p>
+   <p class="hint" style="margin:0 0 8px">I sounded each word out from the letters and filled in meanings you've used before. Fix anything that's off. Leave a meaning blank and that word only gets a "how do you read it" question.</p>
+   <div class="wtab">${d.words.map((x, i) => `<span class="ti">${esc(x.w)}</span><input data-r="${i}" value="${esc(x.read)}" aria-label="How to read ${esc(x.w)}"><input data-mn="${i}" value="${esc(x.mean)}" placeholder="meaning" aria-label="Meaning of ${esc(x.w)}"><button class="opt rm" data-x="${i}" type="button" aria-label="Remove ${esc(x.w)}">✕</button>`).join('')}</div>
+   <label style="display:flex;gap:10px;align-items:center;margin:14px 0;font-weight:600"><input type="checkbox" id="rv" ${d.review ? 'checked' : ''} style="width:22px;height:22px"> Add 6 review questions on earlier letters</label>
+   <p class="hint" id="cnt">Quiz: about ${q.length} questions · Writing round: ${w.length}. A new mix each time you open it.</p>
+   <button class="go" id="sv" type="button">Save to my quizzes</button> <button class="opt" id="cx" type="button" style="margin-left:8px">Cancel</button>
+  </div></section>`;
+  const sync = () => { d.title = $('ttl').value.trim() || d.title; view.querySelectorAll('[data-r]').forEach(i => d.words[+i.dataset.r].read = i.value.trim()); view.querySelectorAll('[data-mn]').forEach(i => d.words[+i.dataset.mn].mean = i.value.trim()); d.review = $('rv').checked; };
+  view.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sync(); d.words.splice(+b.dataset.x, 1); review(); });
+  $('rv').onchange = () => { sync(); review(); };
+  $('cx').onclick = () => { DRAFT = null; setup(); };
+  $('sv').onclick = async () => { sync(); $('sv').disabled = true; LIB = [d, ...LIB.filter(l => l.id !== d.id)]; await saveLib(); mode = `lib:${d.id}:quiz`; DRAFT = null; setup(); };
 }
 
 async function create() {
   $('mk').disabled = true;
   try {
     let pin; for (let k = 0; k < 6; k++) { pin = String(100000 + Math.floor(Math.random() * 900000)); if (!(await getDoc(doc(db, 'games', pin))).exists()) break; }
-    const qs = mode === 'class' ? CLASS_SET : mode === 'fresh' ? freshRound() : writeRound(mode.slice(1));
+    const lib = mode.startsWith('lib:') && LIB.find(l => l.id === mode.split(':')[1]);
+    const qs = lib ? (mode.endsWith(':write') ? lessonWrite(lib) : lessonQuiz(lib, lib.review !== false)) : mode === 'class' ? CLASS_SET : mode === 'fresh' ? freshRound() : writeRound(mode.slice(1));
     await setDoc(doc(db, 'games', pin), { host: UID, state: 'lobby', i: -1, n: qs.length, q: null, correct: null, scores: {}, last: {}, made: Date.now() });
     await setDoc(doc(db, 'games', pin, 'secret', 'key'), { qs: JSON.stringify(qs) });
     try { sessionStorage.setItem('zq-pin', pin); } catch (e) {}
@@ -259,6 +300,7 @@ onAuthStateChanged(auth, async u => {
       if (g.exists() && k.exists() && g.data().state !== 'end') return attach(saved, JSON.parse(k.data().qs));
     } catch (e) {}
   }
+  await loadLib();
   setup();
 });
 </script>
