@@ -81,13 +81,13 @@ function setup() {
   $('prog').textContent = 'Host'; $('endBtn').hidden = true;
   const wall = ['ሀ','ለ','ሐ','መ','ረ','ሰ','ሸ','ቀ','ቐ','በ','ተ','ቸ','ነ','አ','ከ','ኸ'];
   const cur = mode.startsWith('lib:') && LIB.find(l => l.id === mode.split(':')[1]);
-  const label = cur ? `${cur.title} · ${mode.endsWith(':write') ? 'writing' : 'quiz'}` : ({ class: 'Lessons 1–4 class set', fresh: 'Random round, Lessons 1–4', wletters: 'Writing: letters, Lessons 1–3', wwords: 'Writing: words, Lessons 1–3', wboth: 'Writing, Lessons 1–3' })[mode] || 'Live review';
+  const label = cur ? `${cur.title} · ${mode.endsWith(':write') ? 'writing' : mode.endsWith(':both') ? 'quiz + writing' : 'quiz'}` : ({ class: 'Lessons 1–4 class set', fresh: 'Random round, Lessons 1–4', wletters: 'Writing: letters, Lessons 1–3', wwords: 'Writing: words, Lessons 1–3', wboth: 'Writing, Lessons 1–3' })[mode] || 'Live review';
   view.innerHTML = `<section class="hero"><div><h1>${esc(label)}</h1>
    <p>Start a game and put this screen on the projector. Students open <b>${JOIN_URL}</b> on their phones, sign in with their Zeweldi nickname and PIN, and type the game PIN. Their names show up here before you start.</p>
    <div class="panel"><h3>Lessons 1–4 review</h3>
     <div class="row"><button class="opt" data-m="class" aria-pressed="${mode === 'class'}" type="button">Class set (31)</button><button class="opt" data-m="fresh" aria-pressed="${mode === 'fresh'}" type="button">New random round (22)</button></div>
     <h3>Weekly lessons</h3>
-    ${LIB.length ? LIB.map(l => `<div class="lrow"><span class="ln">${esc(l.title)}</span><button class="opt" data-m="lib:${l.id}:quiz" aria-pressed="${mode === `lib:${l.id}:quiz`}" type="button">Quiz</button><button class="opt" data-m="lib:${l.id}:write" aria-pressed="${mode === `lib:${l.id}:write`}" type="button">Writing</button><button class="opt rm" data-del="${l.id}" type="button" aria-label="Delete ${esc(l.title)}">✕</button></div>`).join('') : '<p class="hint">No lessons yet. Upload this week\'s slides and the quiz builds itself.</p>'}
+    ${LIB.length ? LIB.map(l => `<div class="lrow"><span class="ln">${esc(l.title)}</span><button class="opt" data-m="lib:${l.id}:quiz" aria-pressed="${mode === `lib:${l.id}:quiz`}" type="button">Quiz</button><button class="opt" data-m="lib:${l.id}:write" aria-pressed="${mode === `lib:${l.id}:write`}" type="button">Writing</button><button class="opt" data-m="lib:${l.id}:both" aria-pressed="${mode === `lib:${l.id}:both`}" type="button">Both</button><button class="opt rm" data-del="${l.id}" type="button" aria-label="Delete ${esc(l.title)}">✕</button></div>`).join('') : '<p class="hint">No lessons yet. Upload this week\'s slides and the quiz builds itself.</p>'}
     <label class="opt up" style="display:inline-flex;align-items:center;gap:8px;margin:6px 0 16px;cursor:pointer;font-weight:600">＋ Upload lesson slides (.pptx)<input type="file" id="ppt" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label>
     ${LIB_LOCAL ? '<p class="hint">Saved on this computer only (the site wouldn\'t let me save it online).</p>' : ''}
     <h3>Writing practice: Lessons 1–3</h3>
@@ -126,7 +126,7 @@ function review() {
    <p class="hint" style="margin:0 0 8px">I sounded each word out from the letters and filled in meanings you've used before. Fix anything that's off. Leave a meaning blank and that word only gets a "how do you read it" question.</p>
    <div class="wtab">${d.words.map((x, i) => `<span class="ti">${esc(x.w)}</span><input data-r="${i}" value="${esc(x.read)}" aria-label="How to read ${esc(x.w)}"><input data-mn="${i}" value="${esc(x.mean)}" placeholder="meaning" aria-label="Meaning of ${esc(x.w)}"><button class="opt rm" data-x="${i}" type="button" aria-label="Remove ${esc(x.w)}">✕</button>`).join('')}</div>
    <label style="display:flex;gap:10px;align-items:center;margin:14px 0;font-weight:600"><input type="checkbox" id="rv" ${d.review ? 'checked' : ''} style="width:22px;height:22px"> Add 6 review questions on earlier letters</label>
-   <p class="hint" id="cnt">Quiz: about ${q.length} questions · Writing round: ${w.length}. A new mix each time you open it.</p>
+   <p class="hint" id="cnt">Quiz: about ${q.length} questions · Writing round: ${w.length} · Both mixed together: about ${mixBoth(d).length}. A new mix each time you open it.</p>
    <button class="go" id="sv" type="button">Save to my quizzes</button> <button class="opt" id="cx" type="button" style="margin-left:8px">Cancel</button>
   </div></section>`;
   const sync = () => { d.title = $('ttl').value.trim() || d.title; view.querySelectorAll('[data-r]').forEach(i => d.words[+i.dataset.r].read = i.value.trim()); view.querySelectorAll('[data-mn]').forEach(i => d.words[+i.dataset.mn].mean = i.value.trim()); d.review = $('rv').checked; };
@@ -136,12 +136,21 @@ function review() {
   $('sv').onclick = async () => { sync(); $('sv').disabled = true; LIB = [d, ...LIB.filter(l => l.id !== d.id)]; await saveLib(); mode = `lib:${d.id}:quiz`; DRAFT = null; setup(); };
 }
 
+// Quiz + writing in one game: ~18 lesson questions (+2 review if on), with a writing question after every second one (~30 total)
+function mixBoth(lib) {
+  const main = lessonQuiz(lib, false), full = lib.review !== false ? lessonQuiz(lib, true) : main;
+  const pick = main.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 18);
+  const keep = [...pick, ...full.slice(main.length).slice(0, 2)], wr = lessonWrite(lib), out = [];
+  let w = 0; keep.forEach((x, i) => { out.push(x); if (i % 2 === 1 && wr[w] && w < 10) out.push(wr[w++]); });
+  return out;
+}
+
 async function create() {
   $('mk').disabled = true;
   try {
     let pin; for (let k = 0; k < 6; k++) { pin = String(100000 + Math.floor(Math.random() * 900000)); if (!(await getDoc(doc(db, 'games', pin))).exists()) break; }
     const lib = mode.startsWith('lib:') && LIB.find(l => l.id === mode.split(':')[1]);
-    const qs = lib ? (mode.endsWith(':write') ? lessonWrite(lib) : lessonQuiz(lib, lib.review !== false)) : mode === 'class' ? CLASS_SET : mode === 'fresh' ? freshRound() : writeRound(mode.slice(1));
+    const qs = lib ? (mode.endsWith(':write') ? lessonWrite(lib) : mode.endsWith(':both') ? mixBoth(lib) : lessonQuiz(lib, lib.review !== false)) : mode === 'class' ? CLASS_SET : mode === 'fresh' ? freshRound() : writeRound(mode.slice(1));
     await setDoc(doc(db, 'games', pin), { host: UID, state: 'lobby', i: -1, n: qs.length, q: null, correct: null, scores: {}, last: {}, made: Date.now() });
     await setDoc(doc(db, 'games', pin, 'secret', 'key'), { qs: JSON.stringify(qs) });
     try { sessionStorage.setItem('zq-pin', pin); } catch (e) {}
